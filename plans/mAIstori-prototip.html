@@ -1,0 +1,998 @@
+<!doctype html>
+<html lang="mk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mAIstori — прототип</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #f6f4ef;
+    --surface: #ffffff;
+    --surface-2: #faf8f4;
+    --text: #1c1b22;
+    --muted: #6b6875;
+    --line: #e7e2d9;
+    --accent: #b3122e;
+    --accent-ink: #ffffff;
+    --accent-soft: #fbe9ec;
+    --gold: #e0a800;
+    --gold-soft: #fff4d1;
+    --ok: #1f8a5b;
+    --ok-soft: #e3f4ec;
+    --shadow: 0 1px 2px rgba(28, 27, 34, .05), 0 8px 24px rgba(28, 27, 34, .06);
+    --shadow-hover: 0 2px 4px rgba(28, 27, 34, .06), 0 14px 32px rgba(28, 27, 34, .10);
+    --radius: 16px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #141318;
+      --surface: #1d1c22;
+      --surface-2: #232229;
+      --text: #f1eff4;
+      --muted: #a29fab;
+      --line: #2f2d36;
+      --accent: #ff5a73;
+      --accent-ink: #1a0a0e;
+      --accent-soft: #3a1d24;
+      --gold: #f2c94c;
+      --gold-soft: #352e19;
+      --ok: #4cc38a;
+      --ok-soft: #173326;
+      --shadow: 0 1px 2px rgba(0, 0, 0, .3);
+      --shadow-hover: 0 8px 24px rgba(0, 0, 0, .4);
+    }
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.55 Manrope, system-ui, "Segoe UI", Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  svg { flex: none; }
+  a { color: var(--accent); }
+
+  /* Заглавие */
+  .bar {
+    position: sticky; top: 0; z-index: 10;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--line);
+  }
+  .bar-in { max-width: 680px; margin: 0 auto; padding: 12px 16px; display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: flex; align-items: center; gap: 10px; border: 0; background: none; padding: 0; font-weight: 800; font-size: 19px; letter-spacing: -.01em; }
+  .logo-mark {
+    width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center;
+    background: linear-gradient(135deg, var(--accent), var(--gold)); color: #fff; font-weight: 800; font-size: 17px;
+  }
+  .logo b { color: var(--accent); }
+  .lang { display: flex; padding: 3px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; }
+  .lang button { border: 0; background: none; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; color: var(--muted); }
+  .lang button.on { background: var(--text); color: var(--bg); }
+
+  .wrap { max-width: 680px; margin: 0 auto; padding: 20px 16px 48px; }
+  .proto {
+    display: inline-flex; align-items: center; gap: 6px; margin-bottom: 20px;
+    padding: 4px 12px; border-radius: 999px; background: var(--gold-soft); color: var(--text);
+    font-size: 12px; font-weight: 600;
+  }
+  .proto i { width: 6px; height: 6px; border-radius: 50%; background: var(--gold); }
+
+  /* Почетна */
+  .eyebrow { display: inline-flex; align-items: center; gap: 6px; color: var(--accent); font-weight: 700; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; }
+  .hero h1 { font-size: clamp(30px, 6vw, 42px); line-height: 1.1; letter-spacing: -.03em; margin: 10px 0 10px; font-weight: 800; }
+  .hero p { margin: 0 0 24px; color: var(--muted); font-size: 17px; max-width: 520px; }
+
+  .search {
+    display: flex; align-items: center; gap: 10px; padding: 8px 8px 8px 16px;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 999px; box-shadow: var(--shadow);
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .search:focus-within { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .search svg { color: var(--muted); }
+  .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; padding: 8px 0; font-size: 16px; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 8px; border: 0; border-radius: 999px;
+    padding: 10px 18px; background: var(--accent); color: var(--accent-ink); font-weight: 700; font-size: 15px;
+    transition: transform .1s, filter .15s;
+  }
+  .btn:hover { filter: brightness(1.08); }
+  .btn:active { transform: scale(.97); }
+  .btn.ghost { background: var(--surface); color: var(--text); border: 1px solid var(--line); padding: 8px 14px; font-weight: 600; }
+  .btn.ghost:hover { border-color: var(--text); filter: none; }
+
+  .examples { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .chip {
+    border: 1px solid var(--line); background: var(--surface); border-radius: 999px;
+    padding: 6px 14px; font-size: 14px; color: var(--muted); transition: all .15s;
+  }
+  .chip:hover { color: var(--accent); border-color: var(--accent); background: var(--accent-soft); }
+  .status { min-height: 24px; margin: 12px 4px 0; font-size: 14px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+
+  .section-label { margin: 32px 0 12px; font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .tile {
+    position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 14px;
+    min-height: 140px; padding: 18px; text-align: left;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    transition: transform .15s, box-shadow .15s, border-color .15s;
+  }
+  .tile:hover { transform: translateY(-2px); box-shadow: var(--shadow-hover); border-color: var(--accent); }
+  .tile-ic { width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+  .tile-name { font-weight: 700; font-size: 17px; line-height: 1.25; }
+  .tile-sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .tile .arrow { position: absolute; top: 18px; right: 18px; color: var(--muted); opacity: 0; transition: opacity .15s, transform .15s; }
+  .tile:hover .arrow { opacity: 1; transform: translateX(2px); color: var(--accent); }
+
+  /* Заеднички за внатрешните екрани */
+  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 20px; }
+  .title-row { display: flex; align-items: center; gap: 14px; margin-bottom: 20px; }
+  .title-row h2 { margin: 0; }
+  h2 { font-size: 28px; line-height: 1.15; letter-spacing: -.02em; font-weight: 800; }
+
+  /* Листа */
+  .list { display: flex; flex-direction: column; gap: 10px; }
+  .item {
+    display: flex; align-items: center; gap: 14px; padding: 16px 18px; text-align: left;
+    background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow);
+    transition: border-color .15s, transform .15s;
+  }
+  .item:hover { border-color: var(--accent); transform: translateX(2px); }
+  .item-name { flex: 1; font-weight: 600; font-size: 17px; }
+  .badge { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 3px 8px; border-radius: 999px; background: var(--ok-soft); color: var(--ok); }
+  .item svg { color: var(--muted); }
+
+  /* Постапка */
+  .proc-card { padding: 22px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 20px; }
+  .proc-card h2 { margin: 0 0 8px; }
+  .meta { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); }
+  .meta svg { color: var(--gold); }
+  .variants { margin-top: 18px; }
+  .variants-label { font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 8px; }
+  .seg { display: flex; flex-wrap: wrap; gap: 8px; }
+  .seg button { border: 1px solid var(--line); background: var(--surface-2); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 600; transition: all .15s; }
+  .seg button:hover { border-color: var(--text); }
+  .seg button.on { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .progress { margin-top: 18px; }
+  .progress-top { display: flex; justify-content: space-between; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  .progress-top span:last-child { color: var(--muted); }
+  .track { height: 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); overflow: hidden; }
+  .fill { height: 100%; width: 0; border-radius: 999px; background: linear-gradient(90deg, var(--accent), var(--gold)); transition: width .35s ease; }
+
+  .steps { position: relative; display: flex; flex-direction: column; gap: 12px; }
+  .steps::before { content: ""; position: absolute; left: 37px; top: 28px; bottom: 28px; width: 2px; background: var(--line); }
+  .step { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); transition: border-color .2s; }
+  .step.done { border-color: color-mix(in srgb, var(--ok) 45%, var(--line)); }
+  .step-head { display: flex; align-items: center; gap: 14px; padding: 16px 18px; cursor: pointer; }
+  .step-head input { position: absolute; opacity: 0; pointer-events: none; }
+  .num {
+    width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex: none;
+    background: var(--surface); border: 2px solid var(--line); font-weight: 800; font-size: 15px;
+    transition: all .2s;
+  }
+  .num .ck { display: none; }
+  .step-head:hover .num { border-color: var(--accent); }
+  .step.done .num { background: var(--ok); border-color: var(--ok); color: #fff; }
+  .step.done .num .n { display: none; }
+  .step.done .num .ck { display: block; }
+  .step-head input:focus-visible + .num { box-shadow: 0 0 0 4px var(--accent-soft); }
+  .step-label { font-size: 12px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+  .step-title { font-weight: 700; font-size: 17px; line-height: 1.3; }
+  .step.done .step-title { color: var(--muted); text-decoration: line-through; text-decoration-color: var(--ok); }
+  .step-warn { margin-left: 6px; color: var(--gold); vertical-align: -3px; }
+
+  .step details { padding: 0 18px 0 72px; }
+  .step summary {
+    list-style: none; display: inline-flex; align-items: center; gap: 4px; margin-bottom: 14px;
+    font-size: 14px; font-weight: 700; color: var(--accent); cursor: pointer;
+  }
+  .step summary::-webkit-details-marker { display: none; }
+  .step summary svg { transition: transform .2s; }
+  .step details[open] summary svg { transform: rotate(180deg); }
+  .bubble { padding: 12px 16px; border-radius: 4px 16px 16px 16px; background: var(--accent-soft); margin-bottom: 14px; }
+  .warn {
+    display: flex; gap: 10px; padding: 10px 14px; margin-bottom: 14px; border-radius: 12px; font-size: 14px;
+    background: var(--gold-soft); border: 1px solid color-mix(in srgb, var(--gold) 45%, transparent);
+  }
+  .warn svg { color: var(--gold); margin-top: 2px; }
+  .facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 18px; }
+  .fact { display: flex; gap: 10px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
+  .fact svg { color: var(--muted); margin-top: 2px; }
+  .fact.wide { grid-column: 1 / -1; }
+  .fact dl { margin: 0; min-width: 0; }
+  .fact dt { font-size: 12px; color: var(--muted); font-weight: 600; }
+  .fact dd { margin: 0; font-size: 14px; font-weight: 600; word-break: break-word; }
+  .fact ul { margin: 2px 0 0; padding-left: 18px; }
+  .fact li { margin: 2px 0; }
+  .fact a { display: inline-flex; align-items: center; gap: 4px; }
+  .path { font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 500; }
+  .unv { display: inline-block; padding: 1px 8px; border-radius: 6px; background: var(--gold-soft); font-size: 12px; font-weight: 700; }
+
+  .tip { display: flex; gap: 12px; margin-top: 16px; padding: 14px 16px; border-radius: var(--radius); background: var(--surface); border: 1px dashed var(--line); font-size: 14px; color: var(--muted); }
+  .tip svg { color: var(--gold); margin-top: 1px; }
+  .note { display: flex; gap: 8px; margin-top: 20px; font-size: 13px; color: var(--muted); }
+  .empty { padding: 28px; text-align: center; color: var(--muted); background: var(--surface); border: 1px dashed var(--line); border-radius: var(--radius); }
+
+  .skeleton { display: flex; flex-direction: column; gap: 12px; }
+  .sk { height: 72px; border-radius: var(--radius); background: linear-gradient(90deg, var(--surface) 0%, var(--surface-2) 50%, var(--surface) 100%); background-size: 200% 100%; border: 1px solid var(--line); animation: shimmer 1.2s infinite; }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  .spin { width: 16px; height: 16px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Помош */
+  .chat { display: flex; flex-direction: column; height: min(64vh, 620px); min-height: 380px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .chat-head { display: flex; align-items: center; gap: 12px; padding: 14px 18px; border-bottom: 1px solid var(--line); }
+  .avatar { width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, var(--accent), var(--gold)); color: #fff; }
+  .chat-head b { display: block; font-size: 15px; }
+  .chat-head div span { font-size: 12px; color: var(--ok); font-weight: 600; }
+  .msgs { flex: 1; overflow-y: auto; padding: 18px; display: flex; flex-direction: column; gap: 10px; background: var(--surface-2); }
+  .m { max-width: 82%; padding: 10px 14px; white-space: pre-line; font-size: 15px; animation: pop .2s ease; }
+  @keyframes pop { from { opacity: 0; transform: translateY(4px); } }
+  .m.user { align-self: flex-end; background: var(--accent); color: var(--accent-ink); border-radius: 16px 16px 4px 16px; }
+  .m.bot { align-self: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 16px 16px 16px 4px; }
+  .src { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; padding: 2px 8px; border-radius: 6px; background: var(--surface-2); font-size: 12px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
+  .dots { display: inline-flex; gap: 4px; padding: 4px 0; }
+  .dots i { width: 7px; height: 7px; border-radius: 50%; background: var(--muted); animation: blink 1.2s infinite; }
+  .dots i:nth-child(2) { animation-delay: .2s; }
+  .dots i:nth-child(3) { animation-delay: .4s; }
+  @keyframes blink { 0%, 80%, 100% { opacity: .25; } 40% { opacity: 1; } }
+  .msgs .examples { margin-top: 4px; }
+  .composer { display: flex; align-items: center; gap: 8px; padding: 12px; border-top: 1px solid var(--line); }
+  .composer input { flex: 1; min-width: 0; padding: 10px 16px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface-2); outline: 0; }
+  .composer input:focus { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+  .send { width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--accent); color: var(--accent-ink); display: grid; place-items: center; transition: transform .1s; }
+  .send:active { transform: scale(.94); }
+
+  @media (max-width: 480px) {
+    .facts { grid-template-columns: 1fr; }
+    .step details { padding-left: 18px; }
+    .steps::before { display: none; }
+    .tile { min-height: 128px; padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="bar"><div class="bar-in" id="bar"></div></div>
+<main class="wrap" id="app"></main>
+
+<script>
+// Прототип на frontend-от: изгледот и навигацијата.
+// Нема LLM — чекорите и одговорите се рачно составени од документите во dokumenti/ (текст од mvr.gov.mk),
+// онака како што би ги составил LLM-от. Тимот уште не ги проверил.
+
+const T = {
+  mk: {
+    proto: 'Прототип · податоците се од mvr.gov.mk (11.12.2026), тимот уште не ги проверил',
+    eyebrow: 'AI асистент за администрација',
+    heroTitle: 'Од шалтер до шалтер.',
+    heroText: 'Ние ти кажуваме кој шалтер, со кој документ и по кој закон.',
+    askPh: 'Што сакаш да направиш?',
+    ask: 'Прашај',
+    examples: ['Ми истече личната карта', 'Изгубив пасош', 'Сакам прва возачка'],
+    recognizing: 'Ја препознавам ситуацијата…',
+    notCovered: 'Оваа ситуација уште не ја покриваме. Пробај „лична карта“, „пасош“ или „возачка“.',
+    pick: 'Или избери ситуација',
+    procCount: n => `${n} ${n === 1 ? 'постапка' : 'постапки'}`,
+    demo: 'демо',
+    back: 'Назад',
+    help: 'Помош',
+    madeBy: 'Составено од AI од документите на МВР, преземени на 11.12.2026',
+    situation: 'Која е твојата ситуација?',
+    loading: 'Ги барам чекорите во нашите документи…',
+    notFilled: 'За оваа постапка уште немаме документи. Во прототипот се пополнети: лична карта, пасош и возачка дозвола.',
+    progress: 'Напредок',
+    progressOf: (d, n) => `${d} од ${n}`,
+    step: 'Чекор',
+    explain: 'Објасни',
+    institution: 'Институција',
+    documents: 'Документи',
+    forms: 'Формулари',
+    fee: 'Такса',
+    mode: 'Како',
+    law: 'Закон',
+    source: 'Извор',
+    unverified: 'непроверено',
+    tipLabel: 'Практичен совет',
+    tipEmpty: 'уште не е внесен — В ќе го дополни од луѓе што ја поминале постапката.',
+    disclaimer: 'Проверете кај институцијата пред да тргнете. Извор: mvr.gov.mk, преземено на 11.12.2026.',
+    helpTitle: 'Помош за',
+    botName: 'mAIstori помош',
+    botStatus: 'Одговара само од нашите документи',
+    backToSteps: 'Назад кон чекорите',
+    chatPh: 'Напиши прашање…',
+    chatHello: 'Здраво! Прашај ме нешто за оваа постапка.',
+  },
+  en: {
+    proto: 'Prototype · data from mvr.gov.mk (11 Dec 2026), not yet verified by the team',
+    eyebrow: 'AI assistant for paperwork',
+    heroTitle: 'From counter to counter.',
+    heroText: 'We tell you which counter, which document and which law.',
+    askPh: 'What do you want to do?',
+    ask: 'Ask',
+    examples: ['My ID card expired', 'I lost my passport', 'I want my first driving licence'],
+    recognizing: 'Recognizing your situation…',
+    notCovered: 'We don\'t cover this situation yet. Try "ID card", "passport" or "driving licence".',
+    pick: 'Or pick a situation',
+    procCount: n => `${n} ${n === 1 ? 'procedure' : 'procedures'}`,
+    demo: 'demo',
+    back: 'Back',
+    help: 'Help',
+    madeBy: 'Composed by AI from Ministry of Interior documents, retrieved on 11 Dec 2026',
+    situation: 'What is your situation?',
+    loading: 'Looking for the steps in our documents…',
+    notFilled: 'We have no documents for this procedure yet. Filled in for the prototype: ID card, passport and driving licence.',
+    progress: 'Progress',
+    progressOf: (d, n) => `${d} of ${n}`,
+    step: 'Step',
+    explain: 'Explain',
+    institution: 'Institution',
+    documents: 'Documents',
+    forms: 'Forms',
+    fee: 'Fee',
+    mode: 'How',
+    law: 'Law',
+    source: 'Source',
+    unverified: 'not verified',
+    tipLabel: 'Practical tip',
+    tipEmpty: 'not added yet — team member C will add it from people who went through the procedure.',
+    disclaimer: 'Check with the institution before you go. Source: mvr.gov.mk, retrieved on 11 Dec 2026.',
+    helpTitle: 'Help with',
+    botName: 'mAIstori help',
+    botStatus: 'Answers only from our documents',
+    backToSteps: 'Back to the steps',
+    chatPh: 'Type a question…',
+    chatHello: 'Hi! Ask me anything about this procedure.',
+  },
+};
+
+// Икони (линиски SVG)
+const P = {
+  idcard: '<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.4 1.7-2 3-2s2.4.6 3 2M15 10h3M15 14h3"/>',
+  receipt: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path d="M9 8h6M9 12h6M9 16h3"/>',
+  car: '<path d="M5 17H3v-4l2-5h14l2 5v4h-2"/><circle cx="7.5" cy="17" r="2"/><circle cx="16.5" cy="17" r="2"/><path d="M9.5 17h5M4 13h16"/>',
+  heart: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+  cap: '<path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c0 1.4 2.7 3 6 3s6-1.6 6-3v-5M22 9v5"/>',
+  search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+  arrowR: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  arrowL: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  chevR: '<path d="M9 6l6 6-6 6"/>',
+  chevD: '<path d="M6 9l6 6 6-6"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
+  sparkle: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 2 2 .7-2 .7-.7 2-.7-2-2-.7 2-.7z"/>',
+  chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+  building: '<path d="M4 21h16M5 21V10l7-5 7 5v11M9 21v-5h6v5M9 12h.01M15 12h.01"/>',
+  file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  coin: '<circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .8-3 2s1.3 1.7 3 2 3 .8 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/>',
+  pin: '<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  scale: '<path d="M12 4v16M8 20h8M5 7h14M5 7l-3 6a3 3 0 0 0 6 0zM19 7l-3 6a3 3 0 0 0 6 0z"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
+  ext: '<path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
+  info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>',
+  alert: '<path d="M12 3l10 18H2z"/><path d="M12 10v4M12 17.5h.01"/>',
+  send: '<path d="M12 19V5M5 12l7-7 7 7"/>',
+};
+const ic = (name, size = 20, sw = 2) =>
+  `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[name]}</svg>`;
+
+// Плочки → листа на постапки (во апликацијата се градат сами од папките во dokumenti/)
+const CATS = [
+  { id: 'izvadi-dokument', icon: 'idcard', name: { mk: 'Извади документ', en: 'Get a document' }, list: { mk: 'Документи', en: 'Documents' },
+    procs: ['licna-karta', 'pasos', 'vozacka', 'neosuduvanost'] },
+  { id: 'plati-kazna', icon: 'receipt', name: { mk: 'Плати казна', en: 'Pay a fine' }, list: { mk: 'Казни', en: 'Fines' },
+    procs: ['soobrakjajna', 'parking'] },
+  { id: 'avtomobil', icon: 'car', name: { mk: 'Купување автомобил', en: 'Buying a car' }, list: { mk: 'Автомобил', en: 'Car' },
+    procs: ['polovna-kola', 'registracija'] },
+  { id: 'brak', icon: 'heart', name: { mk: 'Венчавање', en: 'Getting married' }, list: { mk: 'Венчавање', en: 'Getting married' },
+    procs: ['brak'] },
+  { id: 'stranci', icon: 'globe', name: { mk: 'Престој за странци', en: 'Residence for foreigners' }, list: { mk: 'Странци', en: 'Foreigners' },
+    procs: ['prestoj'] },
+  { id: 'studenti', icon: 'cap', name: { mk: 'Студенти', en: 'Students' }, list: { mk: 'Студенти', en: 'Students' },
+    procs: ['studentska'] },
+];
+
+// ---- Податоци од dokumenti/ (во апликацијата: JSON-от што го враќа LLM-от) ----
+
+const MVR = 'https://mvr.gov.mk/mk-MK/uslugi/gragjanski-postapki';
+const FORM = id => `https://portal.mdt.gov.mk/post-documents/gragjanski-postapki-document-${id}.pdf`;
+const D = 'dokumenti/izvadi-dokument/';
+const SALTERI = 'dokumenti/_zaednicko/mvr-salteri.md';
+
+// Вредност што зависи од избраната ситуација: { v: { zamena: ..., prva: ... } }
+const SAME = x => x;
+
+const BOOK = {
+  title: { mk: 'Закажи термин', en: 'Book an appointment' },
+  text: { mk: 'Термин за лични документи се закажува по телефон на 072 92 92 92 или 0800 192 92 (само од фиксен телефон), или електронски на termin.mvr.gov.mk.',
+          en: 'Book an appointment for personal documents by phone at 072 92 92 92 or 0800 192 92 (landline only), or online at termin.mvr.gov.mk.' },
+  inst: { mk: 'МВР', en: 'Ministry of Interior' }, fee: { mk: '—', en: '—' },
+  mode: { mk: 'Телефон или онлајн', en: 'Phone or online' }, src: SALTERI,
+};
+
+const HOURS = {
+  mk: 'Работно време: Скопје и Тетово 07:30–19:30; Битола, Велес, Куманово, Охрид, Струмица, Штип и уште неколку единици 08:00–18:00; останатите подрачни единици 08:00–16:00.',
+  en: 'Opening hours: Skopje and Tetovo 07:30–19:30; Bitola, Veles, Kumanovo, Ohrid, Strumica, Štip and several other offices 08:00–18:00; the remaining local offices 08:00–16:00.',
+};
+
+const submitStep = (extra = { mk: '', en: '' }) => ({
+  title: { mk: 'Поднеси го барањето лично', en: 'Submit the application in person' },
+  text: { mk: `Со документите одете лично во подрачната единица на МВР.${extra.mk} ${HOURS.mk}`,
+          en: `Take the documents in person to your local Ministry of Interior office.${extra.en} ${HOURS.en}` },
+  inst: { mk: 'МВР — подрачна единица', en: 'Ministry of Interior — local office' }, fee: { mk: '—', en: '—' },
+  mode: { mk: 'Лично', en: 'In person' }, src: SALTERI,
+});
+
+const PROCS = {
+  'licna-karta': {
+    short: { mk: 'Лична карта', en: 'ID card' },
+    title: { mk: 'Вадење лична карта', en: 'Getting an ID card' },
+    variants: [
+      { id: 'zamena', label: { mk: 'Замена', en: 'Replacement' }, re: /истеч|замен|стара|expir|renew|replac/i },
+      { id: 'prva', label: { mk: 'Прва лична карта (18+)', en: 'First ID card (18+)' }, re: /прва|прв пат|first/i },
+      { id: 'izgubena', label: { mk: 'Изгубена или украдена', en: 'Lost or stolen' }, re: /изгуб|украд|lost|stolen/i },
+    ],
+    law: null,
+    steps: [
+      BOOK,
+      { title: { mk: 'Подготви ги документите', en: 'Prepare the documents' },
+        text: { mk: 'Барањето е образец на МВР (тип А или тип Б) — може да го преземете однапред.',
+                en: 'The application is a Ministry of Interior form (type A or type B) — you can download it in advance.' },
+        docs: { v: {
+          zamena: { mk: ['Барање', 'Уплатница 310,00 денари или уплата преку Пос терминал', 'На увид старата лична карта'],
+                    en: ['Application form', 'Payment slip for 310.00 MKD or payment by POS terminal', 'Your old ID card, for inspection'] },
+          prva: { mk: ['Барање', 'Уплатница 310,00 денари или уплата преку Пос терминал', 'Лична карта од еден родител', 'Извод од матична книга на родените – оригинал или копија'],
+                  en: ['Application form', 'Payment slip for 310.00 MKD or payment by POS terminal', 'ID card of one parent', 'Birth certificate – original or copy'] },
+          izgubena: { mk: ['Барање', 'Изјава', 'Уплатница 310,00 денари или уплата преку Пос терминал', 'Уплатница 60.00 денари за Службен Весник или преку Пос терминал'],
+                      en: ['Application form', 'Statement', 'Payment slip for 310.00 MKD or payment by POS terminal', 'Payment slip for 60.00 MKD for the Official Gazette, or by POS terminal'] },
+        } },
+        forms: [{ label: { mk: 'Барање тип А', en: 'Application type A' }, url: FORM('18rr') },
+                { label: { mk: 'Барање тип Б', en: 'Application type B' }, url: FORM('5pue') }],
+        inst: { mk: '—', en: '—' }, fee: { mk: '—', en: '—' }, mode: { mk: 'Дома', en: 'At home' },
+        src: D + 'licna-karta/mvr-postapka.md' },
+      { title: { mk: 'Плати ја таксата', en: 'Pay the fee' },
+        text: { v: {
+          _: { mk: 'Таксата е 310,00 денари — со уплатница или преку ПОС терминал.',
+               en: 'The fee is 310.00 MKD — by payment slip or by POS terminal.' },
+          izgubena: { mk: 'Таксата е 310,00 денари, плус 60,00 денари за Службен весник. Секоја изгубена или украдена лична карта задолжително се огласува за неважечка во Службен весник.',
+                      en: 'The fee is 310.00 MKD, plus 60.00 MKD for the Official Gazette. Every lost or stolen ID card must be declared invalid in the Official Gazette.' },
+        } },
+        warn: { mk: 'Во табелата „Тарифници“ на истата страница на МВР стои 190 денари за образецот. Не е проверено која цена е точна — прашајте на 072 92 92 92.',
+                en: 'The "Tariffs" table on the same Ministry page lists 190 MKD for the form. It is not verified which price is correct — ask at 072 92 92 92.' },
+        inst: { mk: 'МВР', en: 'Ministry of Interior' },
+        fee: { v: { _: { mk: '310 ден.', en: '310 MKD' }, izgubena: { mk: '310 + 60 = 370 ден.', en: '310 + 60 = 370 MKD' } } },
+        mode: { mk: 'Уплатница или ПОС терминал', en: 'Payment slip or POS terminal' },
+        src: D + 'licna-karta/mvr-tarifnik.md' },
+      submitStep(),
+      { title: { mk: 'Почекај да се изработи', en: 'Wait for it to be made' },
+        text: { mk: 'Личните карти се изработуваат во рок од 15 дена од денот на поднесување на барањето.',
+                en: 'ID cards are made within 15 days from the day the application is submitted.' },
+        inst: { mk: 'МВР', en: 'Ministry of Interior' }, fee: { mk: '—', en: '—' }, mode: { mk: '15 дена', en: '15 days' },
+        src: D + 'licna-karta/mvr-postapka.md' },
+    ],
+    suggestions: {
+      mk: ['Колку чини?', 'Како да пополнам уплатница?', 'Што ако ја изгубам?'],
+      en: ['How much does it cost?', 'How do I fill in the payment slip?', 'What if I lose it?'],
+    },
+    answers: [
+      { re: /рок|колку време|долго|готов|how long|ready/i, src: D + 'licna-karta/mvr-postapka.md',
+        a: { mk: 'Личните карти се изработуваат во рок од 15 дена од денот на поднесување на барањето.',
+             en: 'ID cards are made within 15 days from the day the application is submitted.' } },
+      { re: /изгуб|украд|lost|lose|stolen/i, src: D + 'licna-karta/mvr-postapka.md',
+        a: { mk: 'За изгубена или украдена лична карта ви треба:\n• барање\n• изјава\n• уплатница 310,00 денари\n• уплатница 60,00 денари за Службен весник (или ПОС терминал)\n\nСекоја изгубена или украдена лична карта задолжително се огласува за неважечка во Службен весник.',
+             en: 'For a lost or stolen ID card you need:\n• application form\n• statement\n• payment slip for 310.00 MKD\n• payment slip for 60.00 MKD for the Official Gazette (or POS terminal)\n\nEvery lost or stolen ID card must be declared invalid in the Official Gazette.' } },
+      { re: /адрес|селам|address|mov/i, src: D + 'licna-karta/mvr-postapka.md',
+        a: { mk: 'При промена на адреса ви треба: барање, уплатница 310,00 денари, старата лична карта и доказ за живеалиштето — на пр. доказ за сопственост на станот или договор за закуп заверен од нотар.',
+             en: 'When changing your address you need: application form, payment slip for 310.00 MKD, your old ID card and proof of residence — e.g. proof of ownership of the flat or a rental contract certified by a notary.' } },
+      { re: /колку|чини|цена|cost|price|fee|much/i, src: D + 'licna-karta/mvr-tarifnik.md',
+        a: { mk: 'Личната карта чини 310,00 денари (уплатница или ПОС терминал). Ако е изгубена или украдена, плус 60,00 денари за Службен весник — вкупно 370 денари.\n\nВнимание: во табелата „Тарифници“ на истата страница стои 190 денари за образецот. Не е проверено која цена е точна.',
+             en: 'An ID card costs 310.00 MKD (payment slip or POS terminal). If it was lost or stolen, add 60.00 MKD for the Official Gazette — 370 MKD in total.\n\nNote: the "Tariffs" table on the same page lists 190 MKD for the form. It is not verified which price is correct.' } },
+    ],
+  },
+
+  pasos: {
+    short: { mk: 'Пасош', en: 'Passport' },
+    title: { mk: 'Вадење пасош', en: 'Getting a passport' },
+    variants: [
+      { id: 'redovna', label: { mk: 'Редовна (15 дена)', en: 'Regular (15 days)' } },
+      { id: 'itna', label: { mk: 'Итна (48 часа)', en: 'Urgent (48 hours)' }, re: /итн|брзо|urgent|fast|quick/i },
+      { id: 'izgubena', label: { mk: 'Изгубен пасош', en: 'Lost passport' }, re: /изгуб|украд|lost|stolen/i },
+    ],
+    law: { mk: 'Уредба со законска сила за примена на Законот за патните исправи (на страницата без член)',
+           en: 'Decree with legal force on applying the Law on Travel Documents (no article given on the page)' },
+    steps: [
+      BOOK,
+      { title: { mk: 'Подготви ги документите', en: 'Prepare the documents' },
+        text: { mk: 'Барањето е образец на МВР (тип А или тип Б). За деца под 18 години е потребно присуство на детето, на родителот или старателот со важечка лична карта, и извод на родените.',
+                en: 'The application is a Ministry of Interior form (type A or type B). For children under 18 the child must be present, with a parent or guardian holding a valid ID card, and a birth certificate.' },
+        docs: { v: {
+          _: { mk: ['Лично присуство со важечка лична карта или друга јавна исправа за идентификација', 'Барање', 'Стариот пасош доколку е во важност'],
+               en: ['Personal attendance with a valid ID card or other public identification document', 'Application form', 'Your old passport, if still valid'] },
+          izgubena: { mk: ['Лично присуство со важечка лична карта или друга јавна исправа за идентификација', 'Барање', 'Изјава'],
+                      en: ['Personal attendance with a valid ID card or other public identification document', 'Application form', 'Statement'] },
+        } },
+        forms: [{ label: { mk: 'Барање тип А', en: 'Application type A' }, url: FORM('xE03') },
+                { label: { mk: 'Барање тип Б', en: 'Application type B' }, url: FORM('Ni0J') }],
+        inst: { mk: '—', en: '—' }, fee: { mk: '—', en: '—' }, mode: { mk: 'Дома', en: 'At home' },
+        src: D + 'pasos/mvr-postapka.md' },
+      { title: { mk: 'Плати ги таксите', en: 'Pay the fees' },
+        text: { v: {
+          redovna: { mk: 'Над 27 години: 2000,00 ден. за образецот + 300,00 ден. административна такса. Од 18 до 27 години: 1500,00 + 200,00 ден. Со уплатница или преку ПОС терминал.',
+                     en: 'Over 27: 2000.00 MKD for the form + 300.00 MKD administrative fee. Ages 18 to 27: 1500.00 + 200.00 MKD. By payment slip or POS terminal.' },
+          itna: { mk: '6100,00 ден. за образецот + 300,00 ден. (над 27 години) или 200,00 ден. (од 18 до 27 години) административна такса.',
+                  en: '6100.00 MKD for the form + 300.00 MKD (over 27) or 200.00 MKD (ages 18 to 27) administrative fee.' },
+          izgubena: { mk: 'Како за нов пасош (образец 2000,00 ден. над 27 години или 1500,00 ден. од 18 до 27; во итна постапка 6100,00 ден.), плус 75,00 ден. за објавување на изгубената патна исправа во Службен весник.',
+                      en: 'As for a new passport (form 2000.00 MKD over 27 or 1500.00 MKD ages 18 to 27; 6100.00 MKD if urgent), plus 75.00 MKD for publishing the lost passport in the Official Gazette.' },
+        } },
+        warn: { v: {
+          itna: { mk: 'Во табелата „Тарифници“ на истата страница стои 4500 ден. за образецот во итна постапка. Не е проверено која цена е точна.',
+                  en: 'The "Tariffs" table on the same page lists 4500 MKD for the urgent form. It is not verified which price is correct.' },
+        } },
+        inst: { mk: 'МВР', en: 'Ministry of Interior' },
+        fee: { v: {
+          redovna: { mk: 'над 27 г.: 2300 ден. · 18–27 г.: 1700 ден.', en: 'over 27: 2300 MKD · 18–27: 1700 MKD' },
+          itna: { mk: 'над 27 г.: 6400 ден. · 18–27 г.: 6300 ден.', en: 'over 27: 6400 MKD · 18–27: 6300 MKD' },
+          izgubena: { mk: 'над 27 г.: 2375 ден. · 18–27 г.: 1775 ден. (редовна)', en: 'over 27: 2375 MKD · 18–27: 1775 MKD (regular)' },
+        } },
+        mode: { mk: 'Уплатница или ПОС терминал', en: 'Payment slip or POS terminal' },
+        src: D + 'pasos/mvr-tarifnik.md' },
+      submitStep(),
+      { title: { mk: 'Почекај да се изработи', en: 'Wait for it to be made' },
+        text: { v: {
+          redovna: { mk: 'Патната исправа во редовна постапка се издава во рок од 15 дена од денот на поднесувањето на барањето.',
+                     en: 'In the regular procedure the passport is issued within 15 days from the day the application is submitted.' },
+          itna: { mk: 'Патната исправа во итна постапка се издава најдоцна во рок од 48 часа од часот на поднесувањето на барањето.',
+                  en: 'In the urgent procedure the passport is issued no later than 48 hours from the hour the application is submitted.' },
+          izgubena: { mk: 'Во редовна постапка во рок од 15 дена, а во итна постапка најдоцна за 48 часа од поднесувањето на барањето.',
+                      en: 'Within 15 days in the regular procedure, or no later than 48 hours in the urgent procedure.' },
+        } },
+        inst: { mk: 'МВР', en: 'Ministry of Interior' }, fee: { mk: '—', en: '—' },
+        mode: { v: { redovna: { mk: '15 дена', en: '15 days' }, itna: { mk: '48 часа', en: '48 hours' }, izgubena: { mk: '15 дена / 48 часа', en: '15 days / 48 hours' } } },
+        src: D + 'pasos/mvr-postapka.md' },
+    ],
+    suggestions: {
+      mk: ['Колку чини итен пасош?', 'За колку време е готов?', 'Што треба за дете?'],
+      en: ['How much is an urgent passport?', 'How long does it take?', 'What is needed for a child?'],
+    },
+    answers: [
+      { re: /рок|колку време|долго|готов|how long|ready/i, src: D + 'pasos/mvr-postapka.md',
+        a: { mk: 'Во редовна постапка пасошот се издава во рок од 15 дена, а во итна постапка најдоцна за 48 часа од поднесувањето на барањето.',
+             en: 'In the regular procedure the passport is issued within 15 days; in the urgent procedure no later than 48 hours after the application is submitted.' } },
+      { re: /дете|деца|бебе|малолет|child|kid|baby|minor/i, src: D + 'pasos/mvr-postapka.md',
+        a: { mk: 'За дете е потребно:\n• лично присуство на детето\n• извод на родените (може постар или фотокопија)\n• присуство на родителот/родителите или старателот со важечка лична карта\n• барање\n\nТакси во редовна постапка: до 4 години 1500 + 100 ден.; од 4 до 18 години 1500 + 200 ден.',
+             en: 'For a child you need:\n• the child present in person\n• birth certificate (may be older or a photocopy)\n• the parent(s) or guardian present with a valid ID card\n• application form\n\nRegular fees: under 4 — 1500 + 100 MKD; ages 4 to 18 — 1500 + 200 MKD.' } },
+      { re: /изгуб|украд|lost|stolen/i, src: D + 'pasos/mvr-postapka.md',
+        a: { mk: 'За изгубен пасош: лично присуство со лична карта, барање, изјава, таксите како за нов пасош и 75,00 денари за објавување во Службен весник.',
+             en: 'For a lost passport: attend in person with your ID card, application form, statement, the same fees as for a new passport, and 75.00 MKD for publication in the Official Gazette.' } },
+      { re: /колку|чини|цена|cost|price|fee|much/i, src: D + 'pasos/mvr-tarifnik.md',
+        a: { mk: 'Редовна постапка:\n• над 27 години: 2000 + 300 = 2300 ден.\n• од 18 до 27 години: 1500 + 200 = 1700 ден.\n• деца до 4 години: 1500 + 100 = 1600 ден.\n\nИтна постапка: 6100 ден. за образецот + административна такса (100, 200 или 300 според возраста).\n\nВнимание: табелата „Тарифници“ наведува 4500 ден. за образецот во итна постапка — непроверено.',
+             en: 'Regular procedure:\n• over 27: 2000 + 300 = 2300 MKD\n• ages 18 to 27: 1500 + 200 = 1700 MKD\n• children under 4: 1500 + 100 = 1600 MKD\n\nUrgent procedure: 6100 MKD for the form + administrative fee (100, 200 or 300 depending on age).\n\nNote: the "Tariffs" table lists 4500 MKD for the urgent form — not verified.' } },
+    ],
+  },
+
+  vozacka: {
+    short: { mk: 'Возачка дозвола', en: 'Driving licence' },
+    title: { mk: 'Вадење возачка дозвола', en: 'Getting a driving licence' },
+    variants: [
+      { id: 'prva', label: { mk: 'Прва возачка', en: 'First licence' }, re: /прва|прв пат|положив|first|passed/i },
+      { id: 'istecena', label: { mk: 'Замена — истечена', en: 'Renewal — expired' }, re: /истеч|замен|обнов|expir|renew/i },
+      { id: 'izgubena', label: { mk: 'Изгубена (дупликат)', en: 'Lost (duplicate)' }, re: /изгуб|украд|lost|stolen/i },
+    ],
+    law: null,
+    steps: [
+      BOOK,
+      { title: { mk: 'Подготви ги документите', en: 'Prepare the documents' },
+        text: { v: {
+          prva: { mk: 'Пред ова треба да имате положен возачки испит и лекарско уверение.',
+                  en: 'Before this you need to have passed the driving test and have a medical certificate.' },
+          istecena: { mk: 'Лекарско уверение е потребно ако имате навршено 75 години, ако имате Ц1, Ц1Е, Ц, ЦЕ, Д1, Д1Е, Д, ДЕ или Т категорија, или ограничување поради здравствена состојба.',
+                      en: 'A medical certificate is needed if you are 75 or older, hold a C1, C1E, C, CE, D1, D1E, D, DE or T category, or have a health-related restriction.' },
+          izgubena: { mk: 'Дупликат се издава кога оригиналната возачка дозвола е изгубена или украдена. Барањето се поднесува лично.',
+                      en: 'A duplicate is issued when the original licence is lost or stolen. The application is submitted in person.' },
+        } },
+        docs: { v: {
+          prva: { mk: ['Барање', 'Важечка лична карта на увид', 'Лекарско уверение', 'Уверение за положен возачки испит'],
+                  en: ['Application form', 'Valid ID card, for inspection', 'Medical certificate', 'Certificate of passing the driving test'] },
+          istecena: { mk: ['Барање', 'Возачка дозвола', 'Важечка лична карта на увид'],
+                      en: ['Application form', 'Driving licence', 'Valid ID card, for inspection'] },
+          izgubena: { mk: ['Барање', 'Важечка лична карта на увид', 'Писмена изјава на возачот со краток опис за време и место на губењето на возачката дозвола'],
+                      en: ['Application form', 'Valid ID card, for inspection', 'Written statement by the driver briefly describing when and where the licence was lost'] },
+        } },
+        forms: { v: {
+          prva: [{ label: { mk: 'Барање тип А', en: 'Application type A' }, url: FORM('P4TM') },
+                 { label: { mk: 'Барање тип Б', en: 'Application type B' }, url: FORM('T0ih') }],
+          istecena: [{ label: { mk: 'Барање тип А', en: 'Application type A' }, url: FORM('gyzl') },
+                     { label: { mk: 'Барање тип Б', en: 'Application type B' }, url: FORM('d8eJ') }],
+          izgubena: [{ label: { mk: 'Барање за дупликат возачка дозвола', en: 'Application for a duplicate licence' }, url: FORM('ZGhW') }],
+        } },
+        inst: { mk: '—', en: '—' }, fee: { mk: '—', en: '—' }, mode: { mk: 'Дома', en: 'At home' },
+        src: D + 'vozacka/mvr-postapka.md' },
+      { title: { mk: 'Плати ги таксите', en: 'Pay the fees' },
+        text: { v: {
+          prva: { mk: '410,00 ден. за образецот (1230 ден. во итна постапка) + 110,00 ден. административна такса. Со уплатница или преку ПОС терминал.',
+                  en: '410.00 MKD for the form (1230 MKD if urgent) + 110.00 MKD administrative fee. By payment slip or POS terminal.' },
+          istecena: { mk: '410,00 ден. за образецот (1230 ден. во итна постапка) + 170,00 ден. административна такса.',
+                      en: '410.00 MKD for the form (1230 MKD if urgent) + 170.00 MKD administrative fee.' },
+          izgubena: { mk: '410,00 ден. за образецот (1230 ден. во итна постапка) + 110,00 ден. административна такса + 75,00 ден. за објавување на изгубената возачка дозвола.',
+                      en: '410.00 MKD for the form (1230 MKD if urgent) + 110.00 MKD administrative fee + 75.00 MKD for publishing the lost licence.' },
+        } },
+        warn: { v: {
+          _: { mk: 'Во табелата „Тарифници“ на истата страница стои 280 ден. за образецот (840 ден. во итна постапка). Не е проверено која цена е точна.',
+               en: 'The "Tariffs" table on the same page lists 280 MKD for the form (840 MKD if urgent). It is not verified which price is correct.' },
+          izgubena: { mk: 'Цените не се совпаѓаат: делот за дупликат наведува 110 ден. административна такса, „Е-наплата-тарифникот“ 150 ден., а табелата „Тарифници“ 50 ден. (и 280 ден. за образецот). Непроверено.',
+                      en: 'The prices do not match: the duplicate section lists a 110 MKD administrative fee, the "E-payment tariff" 150 MKD and the "Tariffs" table 50 MKD (and 280 MKD for the form). Not verified.' },
+        } },
+        inst: { mk: 'МВР', en: 'Ministry of Interior' },
+        fee: { v: {
+          prva: { mk: '520 ден. (итна: 1340 ден.)', en: '520 MKD (urgent: 1340 MKD)' },
+          istecena: { mk: '580 ден. (итна: 1400 ден.)', en: '580 MKD (urgent: 1400 MKD)' },
+          izgubena: { mk: '595 ден. (итна: 1415 ден.)', en: '595 MKD (urgent: 1415 MKD)' },
+        } },
+        mode: { mk: 'Уплатница или ПОС терминал', en: 'Payment slip or POS terminal' },
+        src: D + 'vozacka/mvr-tarifnik.md' },
+      submitStep({ mk: ' Барањето се поднесува до МВР според местото на живеење.', en: ' The application is submitted to the Ministry according to your place of residence.' }),
+      { title: { mk: 'Почекај да се изработи', en: 'Wait for it to be made' },
+        text: { mk: 'Возачката дозвола во редовна постапка се издава во рок од 15 дена, а во итна постапка во рок од 2 работни дена од денот на поднесувањето на барањето.',
+                en: 'In the regular procedure the licence is issued within 15 days; in the urgent procedure within 2 working days from the day the application is submitted.' },
+        inst: { mk: 'МВР', en: 'Ministry of Interior' }, fee: { mk: '—', en: '—' }, mode: { mk: '15 дена / 2 работни дена', en: '15 days / 2 working days' },
+        src: D + 'vozacka/mvr-postapka.md' },
+    ],
+    suggestions: {
+      mk: ['Колку чини?', 'Ми треба ли лекарско?', 'Може ли странска возачка?'],
+      en: ['How much does it cost?', 'Do I need a medical certificate?', 'Can I exchange a foreign licence?'],
+    },
+    answers: [
+      { re: /рок|колку време|долго|готов|how long|ready/i, src: D + 'vozacka/mvr-postapka.md',
+        a: { mk: 'Во редовна постапка возачката се издава во рок од 15 дена, а во итна постапка во рок од 2 работни дена од поднесувањето на барањето.',
+             en: 'In the regular procedure the licence is issued within 15 days; in the urgent procedure within 2 working days of submitting the application.' } },
+      { re: /лекар|медицин|doctor|medical/i, src: D + 'vozacka/mvr-postapka.md',
+        a: { mk: 'Лекарско уверение е потребно за прва возачка дозвола. При замена е потребно ако:\n• имате навршено 75 години\n• имате Ц1, Ц1Е, Ц, ЦЕ, Д1, Д1Е, Д, ДЕ или Т категорија\n• имате ограничување поради здравствена состојба',
+             en: 'A medical certificate is needed for a first licence. When renewing, it is needed if:\n• you are 75 or older\n• you hold a C1, C1E, C, CE, D1, D1E, D, DE or T category\n• you have a health-related restriction' } },
+      { re: /странск|странец|foreign|abroad/i, src: D + 'vozacka/mvr-postapka.md',
+        a: { mk: 'Странска возачка може да се замени само ако сте државјанин или имате постојан престој во Р. С. Македонија. Потребни се:\n• барање и лична карта\n• оригинална странска возачка со превод на македонски и нотарска заверка\n• доказ за престој подолг од шест месеци пред издавањето на странската возачка\n• лекарско уверение',
+             en: 'A foreign licence can be exchanged only by citizens or permanent residents of North Macedonia. You need:\n• application form and ID card\n• the original foreign licence with a Macedonian translation certified by a notary\n• proof of residence of more than six months before the foreign licence was issued\n• medical certificate' } },
+      { re: /колку|чини|цена|cost|price|fee|much/i, src: D + 'vozacka/mvr-tarifnik.md',
+        a: { mk: 'Прва возачка: 410 + 110 = 520 ден. (итна: 1230 + 110 = 1340 ден.)\nЗамена поради истечена важност: 410 + 170 = 580 ден. (итна: 1400 ден.)\n\nВнимание: табелата „Тарифници“ наведува 280 ден. за образецот (итна 840 ден.) — непроверено.',
+             en: 'First licence: 410 + 110 = 520 MKD (urgent: 1230 + 110 = 1340 MKD)\nRenewal after expiry: 410 + 170 = 580 MKD (urgent: 1400 MKD)\n\nNote: the "Tariffs" table lists 280 MKD for the form (urgent 840 MKD) — not verified.' } },
+    ],
+  },
+
+  neosuduvanost: { short: { mk: 'Уверение за неосудуваност', en: 'Criminal record certificate' }, title: { mk: 'Уверение за неосудуваност', en: 'Criminal record certificate' } },
+  soobrakjajna: { short: { mk: 'Сообраќајна казна', en: 'Traffic fine' }, title: { mk: 'Плаќање сообраќајна казна', en: 'Paying a traffic fine' } },
+  parking: { short: { mk: 'Казна за паркирање', en: 'Parking fine' }, title: { mk: 'Плаќање казна за паркирање', en: 'Paying a parking fine' } },
+  'polovna-kola': { short: { mk: 'Купување половен автомобил', en: 'Buying a used car' }, title: { mk: 'Купување половен автомобил', en: 'Buying a used car' } },
+  registracija: { short: { mk: 'Регистрација на возило', en: 'Vehicle registration' }, title: { mk: 'Регистрација на возило', en: 'Vehicle registration' } },
+  brak: { short: { mk: 'Склучување брак', en: 'Getting married' }, title: { mk: 'Склучување брак', en: 'Getting married' } },
+  prestoj: { short: { mk: 'Регистрација на престој', en: 'Registering your stay' }, title: { mk: 'Регистрација на престој', en: 'Registering your stay' } },
+  studentska: { short: { mk: '[Студентска ситуација по избор]', en: '[Student situation, to be chosen]' }, title: { mk: '[Студентска ситуација]', en: '[Student situation]' } },
+};
+
+// Одговори во четот што важат за сите постапки во МВР (од dokumenti/_zaednicko/)
+const COMMON_ANSWERS = [
+  { re: /термин|закаж|appointment|book/i, src: SALTERI,
+    a: { mk: 'Термин се закажува по телефон на 072 92 92 92 или 0800 192 92 (само од фиксен телефон), или електронски на termin.mvr.gov.mk.',
+         en: 'Book by phone at 072 92 92 92 or 0800 192 92 (landline only), or online at termin.mvr.gov.mk.' } },
+  { re: /работно|часот|отвор|hours|open/i, src: SALTERI, a: HOURS },
+  { re: /уплатниц|сметк|slip|account/i, src: 'beleski.md',
+    a: { mk: 'Бројот на сметка, примачот и шифрата за уплатницата ги нема во нашите документи од МВР — не сакам да погаѓам. Според МВР може да платите и преку ПОС терминал. За деталите прашајте на 072 92 92 92.',
+         en: 'The account number, recipient and code for the payment slip are not in our Ministry documents — I won\'t guess. According to the Ministry you can also pay by POS terminal. Ask at 072 92 92 92 for details.' } },
+  { re: /каде|шалтер|where|counter|office/i, src: SALTERI,
+    a: { mk: 'Барањето се поднесува лично, во подрачната единица на МВР. ' + HOURS.mk, en: 'You submit it in person at your local Ministry of Interior office. ' + HOURS.en } },
+];
+const FALLBACK = { mk: 'Ова не го најдов во нашите документи — не сакам да погаѓам. Проверете кај МВР на 072 92 92 92.',
+                   en: 'I could not find this in our documents — I won\'t guess. Please check with the Ministry of Interior at 072 92 92 92.' };
+
+// Во апликацијата: prasaj(tekst, jazik) → LLM ја препознава постапката
+const RECOGNIZE = [
+  { re: /лична|licna|lichna|id card|identity|\bid\b/i, proc: 'licna-karta' },
+  { re: /пасош|pasos|passport/i, proc: 'pasos' },
+  { re: /возачк|vozack|driv/i, proc: 'vozacka' },
+  { re: /неосуд|neosud|criminal/i, proc: 'neosuduvanost' },
+  { re: /автомоб|кола|avtomob|kola|car|vehicle/i, proc: 'polovna-kola' },
+  { re: /венча|брак|vencav|brak|marr|wedding/i, proc: 'brak' },
+  { re: /престој|prestoj|stay|residen|foreign/i, proc: 'prestoj' },
+  { re: /казн|kazn|fine/i, cat: 'plati-kazna' },
+];
+
+// ---- Состојба и помошни функции ----
+
+const S = { lang: 'mk', screen: 'home', cat: null, proc: null, status: '', busy: false, variant: {}, checked: {}, loaded: {}, chats: {}, typing: false };
+const app = document.getElementById('app');
+const bar = document.getElementById('bar');
+
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const t = () => T[S.lang];
+const variantOf = id => S.variant[id] || (PROCS[id].variants ? PROCS[id].variants[0].id : '_');
+// Ја бира вредноста за избраната ситуација (или `_` како стандардна), па за избраниот јазик
+const V = x => (x && x.v) ? (x.v[variantOf(S.proc)] ?? x.v._ ?? null) : x;
+const L = x => { x = V(x); return x == null ? null : (x[S.lang] ?? x); };
+const checkKey = () => `${S.proc}:${variantOf(S.proc)}`;
+
+function go(screen, patch = {}) {
+  Object.assign(S, patch, { screen });
+  render();
+  window.scrollTo(0, 0);
+}
+
+function openProc(id) {
+  go('proc', { proc: id });
+  // Симулира чекање на LLM-от; вториот пат е од кешот, веднаш
+  if (!S.loaded[S.lang + id]) {
+    setTimeout(() => { S.loaded[S.lang + id] = true; if (S.screen === 'proc' && S.proc === id) render(); }, 1300);
+  }
+}
+
+function header() {
+  return `
+    <button class="logo" data-act="home"><span class="logo-mark">m</span><span>m<b>AI</b>stori</span></button>
+    <div class="lang">
+      <button data-act="lang" data-id="mk" class="${S.lang === 'mk' ? 'on' : ''}">МК</button>
+      <button data-act="lang" data-id="en" class="${S.lang === 'en' ? 'on' : ''}">EN</button>
+    </div>`;
+}
+
+const backBtn = (act, label, id = '') =>
+  `<button class="btn ghost" data-act="${act}" data-id="${id}">${ic('arrowL', 18)}${esc(label)}</button>`;
+
+const fact = (icon, label, html, wide) =>
+  `<div class="fact${wide ? ' wide' : ''}">${ic(icon, 18)}<dl><dt>${esc(label)}</dt><dd>${html}</dd></dl></div>`;
+const unverified = () => `<span class="unv">${esc(t().unverified)}</span>`;
+
+// ---- Екрани ----
+
+const screens = {
+  home() {
+    return `
+      <section class="hero">
+        <div class="eyebrow">${ic('sparkle', 16)}${esc(t().eyebrow)}</div>
+        <h1>${esc(t().heroTitle)}</h1>
+        <p>${esc(t().heroText)}</p>
+        <form class="search" data-form="ask">
+          ${ic('search')}
+          <input name="q" placeholder="${esc(t().askPh)}" autocomplete="off">
+          <button class="btn">${esc(t().ask)}${ic('arrowR', 18)}</button>
+        </form>
+        <div class="examples">
+          ${t().examples.map(q => `<button class="chip" data-act="example" data-q="${esc(q)}">${esc(q)}</button>`).join('')}
+        </div>
+        <div class="status">${S.busy ? '<span class="spin"></span>' : ''}${esc(S.status)}</div>
+      </section>
+      <div class="section-label">${esc(t().pick)}</div>
+      <div class="tiles">
+        ${CATS.map(c => `
+          <button class="tile" data-act="cat" data-id="${c.id}">
+            <span class="tile-ic">${ic(c.icon, 24)}</span>
+            <span>
+              <span class="tile-name">${esc(L(c.name))}</span>
+              <span class="tile-sub" style="display:block">${esc(t().procCount(c.procs.length))}</span>
+            </span>
+            <span class="arrow">${ic('arrowR', 18)}</span>
+          </button>`).join('')}
+      </div>`;
+  },
+
+  list() {
+    const c = CATS.find(x => x.id === S.cat);
+    return `
+      <div class="topbar">${backBtn('home', t().back)}</div>
+      <div class="title-row"><span class="tile-ic">${ic(c.icon, 24)}</span><h2>${esc(L(c.list))}</h2></div>
+      <div class="list">
+        ${c.procs.map(id => `
+          <button class="item" data-act="proc" data-id="${id}">
+            <span class="item-name">${esc(L(PROCS[id].short))}</span>
+            ${PROCS[id].steps ? `<span class="badge">${esc(t().demo)}</span>` : ''}
+            ${ic('chevR')}
+          </button>`).join('')}
+      </div>`;
+  },
+
+  proc() {
+    const p = PROCS[S.proc];
+    const ready = S.loaded[S.lang + S.proc];
+    const top = `
+      <div class="topbar">
+        ${S.cat ? backBtn('cat', t().back, S.cat) : backBtn('home', t().back)}
+        ${ready && p.steps ? `<button class="btn" data-act="help">${ic('chat', 18)}${esc(t().help)}</button>` : ''}
+      </div>`;
+
+    if (!ready) {
+      return `${top}
+        <div class="proc-card">
+          <h2>${esc(L(p.title))}</h2>
+          <div class="meta"><span class="spin"></span>${esc(t().loading)}</div>
+        </div>
+        <div class="skeleton"><div class="sk"></div><div class="sk"></div><div class="sk"></div></div>`;
+    }
+    if (!p.steps) {
+      return `${top}
+        <div class="proc-card"><h2>${esc(L(p.title))}</h2></div>
+        <div class="empty">${esc(t().notFilled)}</div>`;
+    }
+
+    const cur = variantOf(S.proc);
+    const checked = S.checked[checkKey()] || {};
+    const done = p.steps.filter((_, i) => checked[i]).length;
+    const law = L(p.law);
+
+    return `${top}
+      <div class="proc-card">
+        <h2>${esc(L(p.title))}</h2>
+        <div class="meta">${ic('sparkle', 16)}${esc(t().madeBy)}</div>
+        <div class="variants">
+          <div class="variants-label">${esc(t().situation)}</div>
+          <div class="seg">
+            ${p.variants.map(v => `<button data-act="variant" data-id="${v.id}" class="${v.id === cur ? 'on' : ''}">${esc(L(v.label))}</button>`).join('')}
+          </div>
+        </div>
+        <div class="progress">
+          <div class="progress-top"><span>${esc(t().progress)}</span><span id="progress-text">${esc(t().progressOf(done, p.steps.length))}</span></div>
+          <div class="track"><div class="fill" id="progress-fill" style="width:${done / p.steps.length * 100}%"></div></div>
+        </div>
+      </div>
+      <div class="steps">
+        ${p.steps.map((s, i) => {
+          const docs = L(s.docs) || [];
+          const forms = V(s.forms) || [];
+          const warn = L(s.warn);
+          return `
+          <div class="step ${checked[i] ? 'done' : ''}">
+            <label class="step-head">
+              <input type="checkbox" data-check="${i}" ${checked[i] ? 'checked' : ''}>
+              <span class="num"><span class="n">${i + 1}</span><span class="ck">${ic('check', 20, 3)}</span></span>
+              <span>
+                <span class="step-label">${esc(t().step)} ${i + 1}</span>
+                <span class="step-title" style="display:block">${esc(L(s.title))}${warn ? `<span class="step-warn">${ic('alert', 16)}</span>` : ''}</span>
+              </span>
+            </label>
+            <details>
+              <summary>${esc(t().explain)}${ic('chevD', 16, 2.5)}</summary>
+              <div class="bubble">${esc(L(s.text))}</div>
+              ${warn ? `<div class="warn">${ic('alert', 18)}<span>${esc(warn)}</span></div>` : ''}
+              <div class="facts">
+                ${fact('building', t().institution, esc(L(s.inst)))}
+                ${fact('coin', t().fee, esc(L(s.fee)))}
+                ${docs.length ? fact('file', t().documents, `<ul>${docs.map(d => `<li>${esc(d)}</li>`).join('')}</ul>`, true) : ''}
+                ${fact('pin', t().mode, esc(L(s.mode)), !docs.length)}
+                ${forms.length ? fact('file', t().forms, forms.map(f => `<a href="${f.url}" target="_blank" rel="noopener">${esc(L(f.label))} ${ic('ext', 12)}</a>`).join('<br>')) : ''}
+                ${fact('scale', t().law, law ? esc(law) : unverified(), !forms.length)}
+                ${fact('link', t().source, `<span class="path">${esc(s.src)}</span><br><a href="${MVR}" target="_blank" rel="noopener">mvr.gov.mk ${ic('ext', 12)}</a>`, true)}
+              </div>
+            </details>
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="tip">${ic('bulb')}<div><strong>${esc(t().tipLabel)}:</strong> ${esc(t().tipEmpty)}</div></div>
+      <div class="note">${ic('info', 16)}<span>${esc(t().disclaimer)}</span></div>`;
+  },
+
+  help() {
+    const p = PROCS[S.proc];
+    const chat = S.chats[S.proc] || [];
+    const title = L(p.title);
+    const msgs = [`<div class="m bot">${esc(t().chatHello)}</div>`]
+      .concat(chat.map(m => `
+        <div class="m ${m.role}">${esc(L(m.text))}${m.src ? `<div><span class="src">${ic('link', 12)}${esc(m.src)}</span></div>` : ''}</div>`));
+    if (S.typing) msgs.push('<div class="m bot"><span class="dots"><i></i><i></i><i></i></span></div>');
+    if (!chat.length) {
+      msgs.push(`<div class="examples">${L(p.suggestions).map(q => `<button class="chip" data-act="suggest" data-q="${esc(q)}">${esc(q)}</button>`).join('')}</div>`);
+    }
+    return `
+      <div class="topbar">${backBtn('steps', t().backToSteps)}</div>
+      <h2 style="margin:0 0 20px">${esc(t().helpTitle)} ${esc(title.charAt(0).toLowerCase() + title.slice(1))}</h2>
+      <div class="chat">
+        <div class="chat-head">
+          <span class="avatar">${ic('sparkle', 18)}</span>
+          <div><b>${esc(t().botName)}</b><span>${esc(t().botStatus)}</span></div>
+        </div>
+        <div class="msgs" id="msgs">${msgs.join('')}</div>
+        <form class="composer" data-form="chat">
+          <input name="q" placeholder="${esc(t().chatPh)}" autocomplete="off">
+          <button class="send" aria-label="send">${ic('send', 18, 2.5)}</button>
+        </form>
+      </div>`;
+  },
+};
+
+function render() {
+  document.documentElement.lang = S.lang;
+  bar.innerHTML = header();
+  app.innerHTML = `<div class="proto"><i></i>${esc(t().proto)}</div>` + screens[S.screen]();
+  const msgs = document.getElementById('msgs');
+  if (msgs) {
+    msgs.scrollTop = msgs.scrollHeight;
+    app.querySelector('[data-form="chat"] input').focus();
+  }
+}
+
+// ---- Акции ----
+
+function ask(text) {
+  const hit = RECOGNIZE.find(r => r.re.test(text));
+  if (!hit) return go('home', { status: t().notCovered, busy: false });
+  S.status = t().recognizing;
+  S.busy = true;
+  render();
+  setTimeout(() => {
+    S.status = '';
+    S.busy = false;
+    if (hit.cat) return go('list', { cat: hit.cat });
+    // LLM-от ја препознава и ситуацијата („ми истече“ → замена, „изгубив“ → изгубена)
+    const v = (PROCS[hit.proc].variants || []).find(x => x.re && x.re.test(text));
+    if (v) S.variant[hit.proc] = v.id;
+    S.cat = CATS.find(c => c.procs.includes(hit.proc)).id;
+    openProc(hit.proc);
+  }, 700);
+}
+
+function sendChat(text) {
+  const p = PROCS[S.proc];
+  const chat = S.chats[S.proc] = S.chats[S.proc] || [];
+  chat.push({ role: 'user', text });
+  S.typing = true;
+  render();
+  setTimeout(() => {
+    // Во апликацијата: pomos(id, poraka, istorija, jazik) → LLM + RAG
+    const hit = p.answers.find(a => a.re.test(text)) || COMMON_ANSWERS.find(a => a.re.test(text));
+    const src = hit && (hit.src === 'beleski.md' ? `${D}${S.proc}/beleski.md` : hit.src);
+    chat.push(hit ? { role: 'bot', text: hit.a, src } : { role: 'bot', text: FALLBACK });
+    S.typing = false;
+    if (S.screen === 'help') render();
+  }, 1000);
+}
+
+function handleClick(e) {
+  const el = e.target.closest('[data-act]');
+  if (!el) return;
+  const id = el.dataset.id;
+  switch (el.dataset.act) {
+    case 'home': return go('home', { status: '', busy: false });
+    case 'lang':
+      S.lang = id;
+      if (S.screen === 'proc') return openProc(S.proc);
+      return render();
+    case 'cat': return go('list', { cat: id });
+    case 'proc': return openProc(id);
+    case 'variant':
+      S.variant[S.proc] = id;
+      return render();
+    case 'help': return go('help');
+    case 'steps': return go('proc');
+    case 'example': return ask(el.dataset.q);
+    case 'suggest': return S.typing ? null : sendChat(el.dataset.q);
+  }
+}
+app.addEventListener('click', handleClick);
+bar.addEventListener('click', handleClick);
+
+app.addEventListener('submit', e => {
+  e.preventDefault();
+  const q = e.target.q.value.trim();
+  if (!q) return;
+  if (e.target.dataset.form === 'ask') ask(q);
+  else if (!S.typing) sendChat(q);
+});
+
+// Штиклирањето не ја прецртува целата страница, за отворените објаснувања да останат отворени
+app.addEventListener('change', e => {
+  const i = e.target.dataset.check;
+  if (i === undefined) return;
+  const checked = S.checked[checkKey()] = S.checked[checkKey()] || {};
+  checked[i] = e.target.checked;
+  e.target.closest('.step').classList.toggle('done', e.target.checked);
+  const n = PROCS[S.proc].steps.length;
+  const done = Object.values(checked).filter(Boolean).length;
+  document.getElementById('progress-text').textContent = t().progressOf(done, n);
+  document.getElementById('progress-fill').style.width = `${done / n * 100}%`;
+});
+
+render();
+</script>
+</body>
+</html>

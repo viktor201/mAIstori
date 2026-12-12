@@ -128,6 +128,12 @@
   <button class="btn sm" id="vTest"><svg class="i"><use href="#i-play"/></svg><span data-i18n="test">Пробај го гласот</span></button>
   <div class="row"><label for="large" data-i18n="large">Поголем текст</label><input type="checkbox" class="sw" id="large"></div>
   <div class="row" style="border:0"><label for="stepFree" data-i18n="stepFree">Без скали (лифт и рампи)</label><input type="checkbox" class="sw" id="stepFree"></div>
+  <div class="aik">
+    <label for="aiKey" data-i18n="aiKey">AI клуч (LiteLLM)</label>
+    <div class="aikr"><input id="aiKey" type="password" autocomplete="off" spellcheck="false" placeholder="sk-..."><button class="btn sm red" id="aiKeySave" data-i18n="save">Зачувај</button></div>
+    <p class="vnote" id="aiKeyNote" data-i18n="aiKeyNote">Клучот се чува само на овој уред и не се праќа никаде освен до AI серверот.</p>
+    <button class="btn sm" id="aiKeyDel" data-i18n="remove" hidden>Избриши го клучот</button>
+  </div>
 </dialog>
 
 <dialog id="placeDlg" aria-labelledby="plT">

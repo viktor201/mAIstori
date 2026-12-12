@@ -10,6 +10,12 @@ window.PATOKAZ_CONFIG = {
   // "https://patokaz-ai.ВАШЕТО-ИМЕ.workers.dev". Клучот за LiteLLM НЕ се става тука.
   // Празно ("") = без AI: препознавање и читање со прелистувачот, локален планер.
   aiProxy: "",
+  // Директна врска до LiteLLM, без посреден сервер. Клучот најдобро внесете го во
+  // Поставки → „AI клуч“ на сајтот: таму се чува само на уредот.
+  // ВНИМАНИЕ: клуч напишан тука е јавен (сајтот и репото се јавни), секој може да го прочита и троши.
+  aiBase: "https://litellm.vezilka.ai/v1",
+  aiKey: "",
+  aiModels: { chat: "qwen4-7", stt: "whisper", tts: "omnivoice", voice: "alloy" },
   // Место што се отвора прв пат: "kc-majka-tereza" или "mvr-skopje".
   defaultPlace: "kc-majka-tereza",
 };

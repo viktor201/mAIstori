@@ -266,6 +266,10 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 }
 
 /* асистент (AI) */
+.aik{padding:14px 0 4px;border-top:1px solid var(--line)}
+.aik>label{font-weight:600}
+.aikr{display:flex;gap:8px;margin-top:8px}
+.aikr input{flex:1;min-width:0;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--soft);color:var(--ink);padding:0 12px;font:inherit}
 .aibox{background:var(--redsoft);border-left:4px solid var(--red);border-radius:16px;padding:12px 16px;margin:0 0 12px}
 .aibox span{display:block;font-size:.8rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--red);margin-bottom:4px}
 .aibox p{margin:0;font-size:1.15rem;font-weight:600;line-height:1.4}

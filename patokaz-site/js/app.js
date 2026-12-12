@@ -32,6 +32,7 @@ const T = {
     micNothing: "Не ве слушнав. Допрете го микрофонот и зборувајте поблиску.",
     speakNow: "Зборувајте. Ќе застанам кога ќе замолкнете.", recognizing: "Препознавам…", aiSttFail: "Не успеав да го препознаам говорот. Обидете се повторно или напишете.", assistant: "Асистент", vAi: "Се користи AI глас (OmniVoice).", aiVoice: "AI глас (OmniVoice)",
     hintAi: "Кажете или напишете што ви треба, или прашајте нешто. Асистентот ќе ве разбере.",
+    aiKey: "AI клуч (LiteLLM)", save: "Зачувај", remove: "Избриши го клучот", aiKeyNote: "Клучот се чува само на овој уред и не се праќа никаде освен до AI серверот.", aiKeyOk: "Клучот е зачуван. AI е вклучен.", aiKeyBad: "Клучот не е прифатен. Проверете го.", aiKeyGone: "Клучот е избришан.", aiKeyProxy: "Сајтот веќе користи посреден сервер, па клучот не е потребен.",
     setTitle: "Поставки", lang: "Јазик", vOut: "Читај ги насоките на глас", vRate: "Брзина на читање", vSel: "Глас", autoV: "Автоматски",
     hands: "Рака-слободно: изврши веднаш по говорот", large: "Поголем текст", stepFree: "Без скали (лифт и рампи)",
     test: "Пробај го гласот", testText: "Здраво! Јас сум Патоказ. Ќе ве водам до вистинскиот шалтер.",
@@ -66,6 +67,7 @@ const T = {
     micNothing: "Nuk ju dëgjova. Prekni mikrofonin dhe flisni më afër.",
     speakNow: "Flisni. Do të ndalem kur të heshtni.", recognizing: "Po e njoh…", aiSttFail: "Nuk arrita ta njoh të folurën. Provoni përsëri ose shkruani.", assistant: "Asistenti", vAi: "Përdoret zë AI (OmniVoice).", aiVoice: "Zë AI (OmniVoice)",
     hintAi: "Thoni ose shkruani çfarë ju duhet, ose bëni një pyetje. Asistenti do t'ju kuptojë.",
+    aiKey: "Çelësi AI (LiteLLM)", save: "Ruaj", remove: "Fshije çelësin", aiKeyNote: "Çelësi ruhet vetëm në këtë pajisje dhe dërgohet vetëm te serveri AI.", aiKeyOk: "Çelësi u ruajt. AI është aktiv.", aiKeyBad: "Çelësi nuk u pranua. Kontrollojeni.", aiKeyGone: "Çelësi u fshi.", aiKeyProxy: "Faqja përdor tashmë një server ndërmjetës, ndaj çelësi nuk nevojitet.",
     setTitle: "Cilësimet", lang: "Gjuha", vOut: "Lexo udhëzimet me zë", vRate: "Shpejtësia e leximit", vSel: "Zëri", autoV: "Automatik",
     hands: "Pa duar: vazhdo menjëherë pas të folurit", large: "Tekst më i madh", stepFree: "Pa shkallë (ashensor dhe rampa)",
     test: "Provo zërin", testText: "Përshëndetje! Unë jam Patokaz. Do t'ju çoj te sporteli i duhur.",
@@ -100,6 +102,7 @@ const T = {
     micNothing: "I didn't hear you. Tap the microphone and speak closer.",
     speakNow: "Speak now. I'll stop when you go quiet.", recognizing: "Recognizing…", aiSttFail: "I couldn't recognize the speech. Try again or type.", assistant: "Assistant", vAi: "An AI voice (OmniVoice) is used.", aiVoice: "AI voice (OmniVoice)",
     hintAi: "Say or type what you need, or ask a question. The assistant will understand.",
+    aiKey: "AI key (LiteLLM)", save: "Save", remove: "Remove the key", aiKeyNote: "The key is stored only on this device and is sent only to the AI server.", aiKeyOk: "Key saved. AI is on.", aiKeyBad: "The key was not accepted. Please check it.", aiKeyGone: "Key removed.", aiKeyProxy: "This site already uses a proxy server, so no key is needed.",
     setTitle: "Settings", lang: "Language", vOut: "Read directions aloud", vRate: "Reading speed", vSel: "Voice", autoV: "Automatic",
     hands: "Hands-free: go right after speaking", large: "Larger text", stepFree: "Step-free (lifts and ramps)",
     test: "Test the voice", testText: "Hello! I am Patokaz. I will guide you to the right counter.",
@@ -1047,13 +1050,39 @@ const SY = "speechSynthesis" in window ? window.speechSynthesis : null;
 // AI: Whisper (говор во текст), OmniVoice (текст во говор), Qwen (асистент)
 // Сите повици одат преку посредниот сервер (js/config.js → aiProxy), кој го чува клучот.
 // =====================================================================
-const AI = { base: String(CFG.aiProxy || "").replace(/\/+$/, ""), hist: [], ttsOk: null, sttFails: 0, sttOff: false, audio: new Map(), facts: {} };
-AI.on = !!AI.base;
+const AI = {
+  proxy: String(CFG.aiProxy || "").replace(/\/+$/, ""),
+  key: String(store.get("aikey", "") || CFG.aiKey || "").trim(),
+  base: String(CFG.aiBase || "https://litellm.vezilka.ai/v1").replace(/\/+$/, ""),
+  m: { chat: "qwen4-7", stt: "whisper", tts: "omnivoice", voice: "alloy", ...(CFG.aiModels || {}) },
+  hist: [], ttsOk: null, sttFails: 0, sttOff: false, audio: new Map(), facts: {},
+};
+AI.on = !!(AI.proxy || AI.key);
+// Ист облик на барање за двата начина: преку посредниот сервер или директно до LiteLLM со клуч.
+function aiRequest(path, body) {
+  if (AI.proxy) {
+    const form = body instanceof FormData;
+    return [AI.proxy + path, { body: form ? body : JSON.stringify(body), headers: form ? {} : { "Content-Type": "application/json" } }];
+  }
+  const auth = { Authorization: `Bearer ${AI.key}` };
+  if (path === "/chat") {
+    const p = { model: AI.m.chat, messages: body.messages, temperature: body.temperature ?? 0.3, max_tokens: body.max_tokens || 400, chat_template_kwargs: { enable_thinking: false } };
+    if (body.json) p.response_format = { type: "json_object" };
+    return [AI.base + "/chat/completions", { body: JSON.stringify(p), headers: { ...auth, "Content-Type": "application/json" } }];
+  }
+  if (path === "/stt") {
+    const fd = new FormData();
+    fd.append("model", AI.m.stt); fd.append("file", body.get("file")); fd.append("response_format", "json");
+    if (body.get("language")) fd.append("language", body.get("language"));
+    return [AI.base + "/audio/transcriptions", { body: fd, headers: auth }];
+  }
+  return [AI.base + "/audio/speech", { body: JSON.stringify({ model: AI.m.tts, input: body.input, voice: AI.m.voice, response_format: "mp3" }), headers: { ...auth, "Content-Type": "application/json" } }];
+}
 async function aiPost(path, body, { timeout = 20000, raw = false } = {}) {
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeout);
   try {
-    const form = body instanceof FormData;
-    const res = await fetch(AI.base + path, { method: "POST", body: form ? body : JSON.stringify(body), headers: form ? {} : { "Content-Type": "application/json" }, signal: ctl.signal });
+    const [url, init] = aiRequest(path, body);
+    const res = await fetch(url, { method: "POST", ...init, signal: ctl.signal });
     if (!res.ok) { let m = `HTTP ${res.status}`; try { m = (await res.json()).error?.message || m; } catch {} throw new Error(m); }
     return raw ? res : res.json();
   } finally { clearTimeout(tm); }
@@ -1428,6 +1457,9 @@ function fillVoices() {
 function openSettings() {
   $("#lang").value = S.lang; $("#vOut").checked = S.prefs.voice_out; $("#hands").checked = S.prefs.hands_free; $("#vRate").value = S.prefs.rate;
   $("#large").checked = S.prefs.large_text; $("#stepFree").checked = S.prefs.step_free;
+  const k = store.get("aikey", "");
+  $("#aiKey").value = k; $("#aiKeyDel").hidden = !k; $("#aiKeySave").disabled = false;
+  $("#aiKeyNote").textContent = AI.proxy ? t().aiKeyProxy : t().aiKeyNote;
   fillVoices(); $("#setDlg").showModal();
 }
 const savePrefs = () => store.set("prefs", S.prefs);
@@ -1436,6 +1468,17 @@ $("#hands").addEventListener("change", (e) => { S.prefs.hands_free = e.target.ch
 $("#vRate").addEventListener("input", (e) => { S.prefs.rate = Number(e.target.value); savePrefs(); });
 $("#vSel").addEventListener("change", (e) => { S.prefs.voice = e.target.value; savePrefs(); const v = pickVoice("mk"); $("#vNote").textContent = v ? v.note : t().vNone; });
 $("#vTest").addEventListener("click", () => { R.tok++; R.playing = false; speakOne(t().testText, S.lang, () => {}); });
+$("#aiKeySave").addEventListener("click", async () => {
+  const k = $("#aiKey").value.trim(), b = $("#aiKeySave");
+  if (!k) { $("#aiKey").focus(); return; }
+  b.disabled = true;
+  try {
+    const r = await fetch(AI.base + "/models", { headers: { Authorization: `Bearer ${k}` } });
+    if (!r.ok) throw new Error(r.status);
+    store.set("aikey", k); toast(t().aiKeyOk); setTimeout(() => location.reload(), 900);
+  } catch { $("#aiKeyNote").textContent = t().aiKeyBad; b.disabled = false; }
+});
+$("#aiKeyDel").addEventListener("click", () => { store.set("aikey", ""); toast(t().aiKeyGone); setTimeout(() => location.reload(), 900); });
 $("#large").addEventListener("change", (e) => { S.prefs.large_text = e.target.checked; savePrefs(); applyPrefs(); });
 $("#stepFree").addEventListener("change", (e) => { S.prefs.step_free = e.target.checked; savePrefs(); if (S.plan && S.inst?.model === "bldg") { buildRoute(); renderPlan(); } if (S.stage === "inside") drawInside(); });
 $("#lang").addEventListener("change", (e) => { S.lang = e.target.value; store.set("lang", S.lang); applyLang(); fillVoices(); });

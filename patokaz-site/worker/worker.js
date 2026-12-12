@@ -20,7 +20,7 @@ const DEFAULTS = {
   CHAT_MODEL: "qwen4-7",
   STT_MODEL: "whisper",
   TTS_MODEL: "omnivoice",
-  TTS_VOICE: "alloy",
+  TTS_VOICE: "", // OmniVoice на VEZILKA бара празен глас и WAV (слајд 12 од презентацијата)
 };
 const LIMITS = { chatMessages: 24, chatChars: 24000, maxTokens: 700, audioBytes: 8 * 1024 * 1024, ttsChars: 800 };
 
@@ -106,9 +106,15 @@ export default {
         const input = String(body?.input || "").trim();
         if (!input) return fail(400, "Нема текст.");
         if (input.length > LIMITS.ttsChars) return fail(413, "Текстот е предолг.");
-        const payload = { model: cfg.TTS_MODEL, input, voice: String(body.voice || cfg.TTS_VOICE).slice(0, 80), response_format: "mp3" };
+        const payload = { model: cfg.TTS_MODEL, input, voice: String(body.voice ?? cfg.TTS_VOICE).slice(0, 80), response_format: "wav" };
         if (body.speed) payload.speed = Math.min(2, Math.max(0.5, Number(body.speed) || 1));
-        return pass(await fetch(`${base}/audio/speech`, { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: JSON.stringify(payload) }));
+        // OmniVoice понекогаш враќа „empty audio“; пробај до 3 пати.
+        let res;
+        for (let i = 0; i < 3; i++) {
+          res = await fetch(`${base}/audio/speech`, { method: "POST", headers: { ...auth, "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+          if (res.ok || [400, 401, 403, 413, 429].includes(res.status) && !/empty audio/i.test(await res.clone().text())) break;
+        }
+        return pass(res);
       }
 
       return fail(404, "Непозната патека.");

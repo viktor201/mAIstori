@@ -1579,7 +1579,8 @@ if (SY) { SY.onvoiceschanged = () => { if ($("#setDlg").open) fillVoices(); else
   try { TTSC = (await window.claude?.use?.("tts")) || null; } catch { TTSC = null; }
   syncReadbar();
   if (AI.on) {
-    try { await aiAudio("Здраво."); AI.ttsOk = true; } catch (e) { AI.ttsOk = false; console.info("AI глас (OmniVoice) не е достапен, се користи гласот на уредот.", e?.message || e); }
+    const probe = "Добредојдовте во Патоказ.";
+    try { await aiAudio(probe).catch(() => aiAudio(probe)); AI.ttsOk = true; } catch (e) { AI.ttsOk = false; console.info("AI глас (OmniVoice) не е достапен, се користи гласот на уредот.", e?.message || e); }
     syncReadbar(); if ($("#setDlg").open) fillVoices();
   }
 })();

@@ -1,9 +1,10 @@
 // Внатрешен план: граф на ходници, скали, лифтови и влезови + цртање во SVG.
 // Секоја соба има "врата" на ходникот; ходникот е хоризонтална лента по средината на катот.
+import { esc } from "./util.js";
+
 export const W = 1000, H = 560, TOP = 250, BOT = 310, CY = 280;
 
 export const doorOf = (r) => ({ x: r.x + r.w / 2, y: r.side === "top" ? TOP : BOT });
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export function buildGraph(inst, stepFree) {
   const nodes = new Map(), adj = new Map();
@@ -116,14 +117,19 @@ export function drawFloor(svg, inst, level, { route = [], stops = [], found = nu
     </g>`;
   }
   if (level === 0) {
+    // влезовите се цртаат надвор од ѕидот, за натписот да не ги покрива собите и бројките
     for (const e of inst.entrances) {
-      const blocked = stepFree && !e.step_free;
-      const lx = Math.min(Math.max(e.x, 70), W - 70), ly = e.y >= H ? H - 4 : e.y - 22;
-      const arrow = e.y >= H ? `M${e.x - 14} ${H - 8} L${e.x + 14} ${H - 8} L${e.x} ${H - 26}Z`
-        : e.x <= 0 ? `M6 ${e.y - 14} L6 ${e.y + 14} L26 ${e.y}Z` : `M${W - 6} ${e.y - 14} L${W - 6} ${e.y + 14} L${W - 26} ${e.y}Z`;
-      const label = e.y >= H ? "" : `<text x="${lx}" y="${ly}" text-anchor="middle">${esc(e.name)}</text>`;
-      html += `<g class="ent${blocked ? " blocked" : ""}"><path d="${arrow}"/>${label}</g>`;
-      if (e.y >= H) html += `<g class="ent${blocked ? " blocked" : ""}"><text x="${e.x}" y="${H - 34}" text-anchor="middle">${esc(e.name)}</text></g>`;
+      const cls = `ent${stepFree && !e.step_free ? " blocked" : ""}`;
+      let arrow, label;
+      if (e.y >= H) {
+        arrow = `M${e.x - 14} ${H + 10} L${e.x + 14} ${H + 10} L${e.x} ${H - 12}Z`;
+        label = `<text x="${e.x}" y="${H + 32}" text-anchor="middle">${esc(e.name)}</text>`;
+      } else {
+        const west = e.x <= 0, ax = west ? -34 : W + 34, tip = west ? -6 : W + 6;
+        arrow = `M${ax} ${e.y - 14} L${ax} ${e.y + 14} L${tip} ${e.y}Z`;
+        label = `<text transform="translate(${west ? -18 : W + 26} ${e.y - 24}) rotate(-90)" text-anchor="start">${esc(e.name)}</text>`;
+      }
+      html += `<g class="${cls}"><path d="${arrow}"/>${label}</g>`;
     }
   }
   // рута на овој кат

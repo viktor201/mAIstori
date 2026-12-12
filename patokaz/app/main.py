@@ -2,6 +2,7 @@
 import json
 import logging
 import os
+import sys
 from pathlib import Path
 
 import anthropic
@@ -18,6 +19,11 @@ from .safety import guess_language, is_emergency
 from .schema import PLAN_JSON_SCHEMA, Plan, PlanRequest
 
 load_dotenv()
+for _stream in (sys.stdout, sys.stderr):  # кирилица во логовите и на Windows конзола
+    try:
+        _stream.reconfigure(encoding="utf-8")
+    except (AttributeError, ValueError):
+        pass
 log = logging.getLogger("patokaz")
 logging.basicConfig(level=logging.INFO)
 

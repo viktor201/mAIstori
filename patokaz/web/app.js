@@ -1,8 +1,9 @@
 import { T } from "./i18n.js";
+import { esc } from "./util.js";
+import { STATIC, getInstitutions, getInstitution, makePlan } from "./api.js";
 import { drawFloor, routeThrough, pickEntrance, floorsInRoute, doorOf } from "./indoor.js";
 
 const $ = (s) => document.querySelector(s);
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem("patokaz:" + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem("patokaz:" + k, JSON.stringify(v)); } catch {} },
@@ -101,8 +102,7 @@ async function select(id) {
   map.flyTo(p.coords, 16, { duration: 0.8 });
   $("#browse").hidden = true; $("#detail").hidden = false;
   if (p.indoor) {
-    const r = await fetch(`/api/institutions/${encodeURIComponent(id)}`);
-    S.inst = await r.json();
+    S.inst = await getInstitution(id);
     S.floor = 0;
   }
   renderHead();
@@ -152,15 +152,10 @@ $("#ask").addEventListener("submit", async (e) => {
   else $("#result").innerHTML = `<div class="spinner"><i></i>${t().thinking}</div>`;
   $("#go").disabled = true;
   try {
-    const r = await fetch("/api/plan", {
-      method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        message, history: S.history.slice(-10), institution_id: S.inst.id,
-        location: S.me, preferences: { language: S.lang, ...S.prefs },
-      }),
+    const data = await makePlan({
+      message, history: S.history.slice(-10), institution_id: S.inst.id,
+      location: S.me, preferences: { language: S.lang, ...S.prefs },
     });
-    if (!r.ok) throw new Error(r.status);
-    const data = await r.json();
     S.plan = data.plan; S.source = data.source;
     S.history.push({ role: "user", content: message }, { role: "assistant", content: JSON.stringify(data.plan) });
     $("#msg").value = "";
@@ -352,8 +347,8 @@ $("#lang").addEventListener("change", (e) => { S.lang = e.target.value; store.se
 {
   applyPrefs();
   applyLang();
-  const r = await fetch("/api/institutions");
-  const data = await r.json();
+  const data = await getInstitutions();
+  document.documentElement.classList.toggle("static", STATIC);
   S.places = [...data.institutions, ...data.pins.map((p) => ({ ...p, indoor: false }))];
   renderList();
   drawMarkers();

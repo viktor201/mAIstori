@@ -92,3 +92,11 @@ def test_api_local_mode(monkeypatch):
     assert r.json()["plan"]["steps"][0]["map_node_id"] == "f1_s6"
     assert client.get("/api/institutions").json()["institutions"]
     assert client.get("/").status_code == 200
+
+
+def test_static_build(tmp_path, monkeypatch):
+    from tools import build_static
+    monkeypatch.setattr(build_static, "OUT", tmp_path / "patokaz.html")
+    html = build_static.build().read_text(encoding="utf-8")
+    assert "window.PATOKAZ_DATA" in html and "kc-majka-tereza" in html
+    assert 'src="app.js"' not in html and "\nimport " not in html

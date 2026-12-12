@@ -46,6 +46,8 @@ const T = {
     walkF: (min, m) => `~${min} мин пеш, ${m} м`, roomsSample: "Просториите и шалтерите се примерни. Служат само за да се покаже дали е отворено или зафатено.",
     fromLbl: "Од каде доаѓате?", fromAuto: "Најблизок влез", toLbl: "Каде одите?", toPh: "Изберете одделение…", startAt: (g) => `Почеток: ${g}`,
     live: "Следи ме", liveOn: (a) => `Ве следам · точност ±${a} м`, liveWait: "Ја барам вашата локација…", liveWeak: (a) => `Слаб GPS сигнал (±${a} м). Чекам подобар…`,
+    sideHide: "Скриј го менито", sideShow: "Отвори го менито",
+    sat: "Сателитски приказ", satOff: "Обична мапа", satAttr: "Снимка: Esri, Maxar, Earthstar Geographics",
     recenter: "Центрирај", liveStop: "Стоп", liveOff: "Следењето е запрено.",
     geoDenied: "Пристапот до локацијата е одбиен. Дозволете го во поставките на прелистувачот.", geoOff: "Локацијата не е достапна. Вклучете ја локацијата (GPS) на уредот.",
     geoTimeout: "Локацијата доцни. Сè уште пробувам…", geoNone: "Овој прелистувач не може да ја следи локацијата.", geoHttps: "Следењето на локацијата бара безбедна врска (HTTPS).",
@@ -91,6 +93,8 @@ const T = {
     walkF: (min, m) => `~${min} min në këmbë, ${m} m`, roomsSample: "Dhomat dhe sportelet janë shembuj. Shërbejnë vetëm për të treguar nëse është hapur apo e zënë.",
     fromLbl: "Nga vini?", fromAuto: "Hyrja më e afërt", toLbl: "Ku po shkoni?", toPh: "Zgjidhni repartin…", startAt: (g) => `Fillimi: ${g}`,
     live: "Më ndiq", liveOn: (a) => `Po ju ndjek · saktësia ±${a} m`, liveWait: "Po kërkoj vendndodhjen tuaj…", liveWeak: (a) => `Sinjal i dobët GPS (±${a} m). Pres një më të mirë…`,
+    sideHide: "Fshih menynë", sideShow: "Hap menynë",
+    sat: "Pamje satelitore", satOff: "Harta e zakonshme", satAttr: "Imazh: Esri, Maxar, Earthstar Geographics",
     recenter: "Përqendro", liveStop: "Ndal", liveOff: "Ndjekja u ndal.",
     geoDenied: "Qasja te vendndodhja u refuzua. Lejojeni në cilësimet e shfletuesit.", geoOff: "Vendndodhja nuk është e disponueshme. Aktivizoni vendndodhjen (GPS) e pajisjes.",
     geoTimeout: "Vendndodhja po vonon. Ende po provoj…", geoNone: "Ky shfletues nuk mund ta ndjekë vendndodhjen.", geoHttps: "Ndjekja e vendndodhjes kërkon lidhje të sigurt (HTTPS).",
@@ -136,6 +140,8 @@ const T = {
     walkF: (min, m) => `~${min} min walk, ${m} m`, roomsSample: "The rooms and counters are samples. They only show whether a place is open or busy.",
     fromLbl: "Where are you coming from?", fromAuto: "Nearest entrance", toLbl: "Where are you going?", toPh: "Choose a department…", startAt: (g) => `Start: ${g}`,
     live: "Follow me", liveOn: (a) => `Following you · accuracy ±${a} m`, liveWait: "Finding your location…", liveWeak: (a) => `Weak GPS signal (±${a} m). Waiting for a better one…`,
+    sideHide: "Hide the menu", sideShow: "Open the menu",
+    sat: "Satellite view", satOff: "Regular map", satAttr: "Imagery: Esri, Maxar, Earthstar Geographics",
     recenter: "Re-center", liveStop: "Stop", liveOff: "Tracking stopped.",
     geoDenied: "Location access was denied. Allow it in your browser settings.", geoOff: "Location is not available. Turn on location (GPS) on your device.",
     geoTimeout: "Location is taking a while. Still trying…", geoNone: "This browser can't track your location.", geoHttps: "Location tracking needs a secure connection (HTTPS).",
@@ -707,8 +713,10 @@ const isDark = () => document.documentElement.dataset.theme === "dark" || (!docu
 const TILE_URL = CFG.tileUrl || "";
 const CITIES = [["Скопје", 41.9981, 21.4254], ["Битола", 41.0314, 21.3347], ["Тетово", 42.0106, 20.9714], ["Охрид", 41.1231, 20.8016], ["Штип", 41.7458, 22.1958], ["Куманово", 42.1322, 21.7144], ["Прилеп", 41.3451, 21.555], ["Велес", 41.7156, 21.7756], ["Струмица", 41.4378, 22.6427], ["Гостивар", 41.7972, 20.9083], ["Кавадарци", 41.4331, 22.0119], ["Кочани", 41.9164, 22.4128], ["Гевгелија", 41.1392, 22.5025], ["Струга", 41.1778, 20.6783], ["Кичево", 41.5129, 20.9589], ["Дебар", 41.525, 20.5272], ["Крива Паланка", 42.2017, 22.3317], ["Делчево", 41.9672, 22.7747]];
 const addCities = () => CITIES.forEach(([n, lat, lng]) => L.marker([lat, lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: "", iconSize: [0, 0], html: `<span class="city">${esc(n)}</span>` }) }).addTo(map));
+let streetTiles = null;
 if (TILE_URL) {
   const tiles = L.tileLayer(TILE_URL, { maxZoom: 19, className: "tiles", attribution: CFG.tileAttribution || '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+  streetTiles = tiles;
   let ok = 0, bad = 0;
   tiles.on("tileload", () => ok++);
   tiles.on("tileerror", () => { if (++bad >= 4 && !ok && $("#mapNote").hidden) { $("#mapNote").textContent = t().tilesFail; $("#mapNote").hidden = false; map.removeLayer(tiles); addCities(); } });
@@ -779,6 +787,7 @@ function drawCampus() {
 }
 const ck = () => { const r = csvg.getBoundingClientRect(); return Math.min(r.width / S.cview.w, r.height / S.cview.h) || 1; };
 function drawCampusScaled() {
+  drawSatSoon();
   const K = ck(), gm = $("#gMark"), gl = $("#gLbl");
   gm.innerHTML = ""; gl.innerHTML = "";
   // влезовите и паркингот: допир го избира почетокот на рутата
@@ -871,6 +880,51 @@ const GEO = (() => {
   return (lat, lng) => { const r = row(lat, lng); return [r[0] * cx[0] + r[1] * cx[1] + r[2] * cx[2], r[0] * cy[0] + r[1] * cy[1] + r[2] * cy[2]]; };
 })();
 const LV = window.EveryStepLive;
+
+// ---------- сателитски приказ ----------
+// Мапата на кампусот е свртена кон север и е во размер (mpp m по единица), па сателитските плочки
+// (Web Mercator) се ставаат директно под цртежот преку GEO. На мапата на Македонија плочките се менуваат.
+const SAT_URL = CFG.satUrl || "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}";
+const satTiles = L.tileLayer(SAT_URL, { maxZoom: 19, maxNativeZoom: 19, className: "sat-tiles", attribution: "Tiles &copy; Esri &mdash; Esri, Maxar, Earthstar Geographics" });
+S.sat = store.get("sat", false);
+const tileX = (lng, z) => ((lng + 180) / 360) * 2 ** z;
+const tileY = (lat, z) => { const r = (lat * Math.PI) / 180; return ((1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2) * 2 ** z; };
+const tileLng = (x, z) => (x / 2 ** z) * 360 - 180;
+const tileLat = (y, z) => (Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / 2 ** z))) * 180) / Math.PI;
+const GEOINV = (() => { // SVG (x, y) → [lat, lng], обратно од GEO
+  if (!GEO) return null;
+  const n = Object.values(NODE).find((q) => q.lat), d = 1e-3, b = GEO(n.lat, n.lng), ex = GEO(n.lat, n.lng + d), ey = GEO(n.lat + d, n.lng);
+  const a1 = ex[0] - b[0], a2 = ex[1] - b[1], b1 = ey[0] - b[0], b2 = ey[1] - b[1], D = a1 * b2 - b1 * a2;
+  return (x, y) => { const u = x - b[0], v = y - b[1]; return [n.lat + ((a1 * v - a2 * u) / D) * d, n.lng + ((u * b2 - v * b1) / D) * d]; };
+})();
+const satDone = new Set();
+function drawSat() {
+  if (!S.sat || !GEO || !GEOINV) return;
+  const g = $("#gSat"), v = S.cview, z = v.w < 420 ? 19 : 18;
+  // z18 за целиот кампус (еднаш), z19 само за делот што се гледа кога е зумирано
+  const box = z === 18 ? [-200, -200, CW + 200, CH + 200] : [v.x - 60, v.y - 60, v.x + v.w + 60, v.y + v.h + 60];
+  const nw = GEOINV(box[0], box[1]), se = GEOINV(box[2], box[3]);
+  const x0 = Math.floor(tileX(nw[1], z)), x1 = Math.floor(tileX(se[1], z)), y0 = Math.floor(tileY(nw[0], z)), y1 = Math.floor(tileY(se[0], z));
+  if ((x1 - x0 + 1) * (y1 - y0 + 1) > 160) return;
+  for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) {
+    const key = `${z}/${x}/${y}`; if (satDone.has(key)) continue; satDone.add(key);
+    const p0 = GEO(tileLat(y, z), tileLng(x, z)), px = GEO(tileLat(y, z), tileLng(x + 1, z)), py = GEO(tileLat(y + 1, z), tileLng(x, z));
+    const m = [px[0] - p0[0], px[1] - p0[1], py[0] - p0[0], py[1] - p0[1], p0[0], p0[1]].map((q) => +q.toFixed(3));
+    // мало преклопување за да не се гледаат шевови меѓу плочките
+    sel("image", { href: SAT_URL.replace("{z}", z).replace("{x}", x).replace("{y}", y), x: -0.004, y: -0.004, width: 1.008, height: 1.008, preserveAspectRatio: "none", transform: `matrix(${m.join(" ")})`, class: "z" + z }, g);
+  }
+}
+var satT = 0; // var/function: drawCampusScaled (погоре) може да ја повика пред оваа линија
+function drawSatSoon() { if (!S.sat) return; clearTimeout(satT); satT = setTimeout(drawSat, 250); }
+function setSat(on) {
+  S.sat = on; store.set("sat", on);
+  csvg.classList.toggle("sat", on);
+  $("#satAttr").hidden = !on; $("#satAttr").textContent = t().satAttr;
+  $$(".sat-btn").forEach((b) => { b.setAttribute("aria-pressed", String(on)); const l = on ? t().satOff : t().sat; b.setAttribute("aria-label", l); b.title = l; b.querySelector("use").setAttribute("href", on ? "#i-map" : "#i-sat"); });
+  if (on) { if (streetTiles) map.removeLayer(streetTiles); satTiles.addTo(map); drawSat(); }
+  else { map.removeLayer(satTiles); if (streetTiles && !map.hasLayer(streetTiles)) streetTiles.addTo(map); }
+}
+$$(".sat-btn").forEach((b) => b.addEventListener("click", () => setSat(!S.sat)));
 const liveLayer = LV.createLeafletLiveLayer(map, { zoom: 17, isFollowing: () => S.live.follow && S.stage === "country", onUserMove: () => livePause() });
 const liveCtl = LV.mountLiveControls({ buttons: [$("#liveBtn"), $("#liveBtn2")], bar: $("#liveBar"), onStart: liveStart, onStop: () => tracker.stop(), onRecenter: liveRecenter });
 const tracker = LV.createLiveLocation({ maxAccuracy: 50, minInterval: 1000, onUpdate: liveUpdate, onError: liveError, onStatus: liveStatus });
@@ -1078,7 +1132,7 @@ function applyPlan(data, { voice = false, show = true } = {}) {
   const first = S.plan.steps.find((s) => s.loc || s.map_node_id);
   if (first?.loc) { S.inB = first.loc.b; S.inLevel = first.loc.level; S.inUnit = first.loc.ui; }
   if (first?.map_node_id) S.floor = first.floor ?? 0;
-  if (desktop() && show && S.plan.steps.length) showStage(S.plan.croute ? "campus" : "inside");
+  if (desktop() && show && S.plan.steps.length && S.tab !== "home") showStage(S.plan.croute ? "campus" : "inside");
   if (S.stage === "inside") drawInside();
   $("#intro").hidden = true;
   if (S.plan.emergency || !desktop()) $("#result").scrollIntoView({ block: "start", behavior: "smooth" });
@@ -1262,6 +1316,19 @@ function showStage(v) {
   if (desktop() && S.tab === "home") $$(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === "home"));
 }
 $$(".tabs button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
+
+// На компјутер: „Почетна“ го прикажува само менито, а „Мапа“ и „Внатре“ ја прикажуваат
+// мапата со мени лево што се крие и се отвора со стрелката.
+S.sideClosed = store.get("sideClosed", false);
+function setSide(closed) {
+  S.sideClosed = closed; store.set("sideClosed", closed);
+  document.body.classList.toggle("side-closed", closed);
+  const b = $("#sideTgl"), l = closed ? t().sideShow : t().sideHide;
+  b.setAttribute("aria-expanded", String(!closed)); b.setAttribute("aria-label", l); b.title = l;
+  b.querySelector("use").setAttribute("href", closed ? "#i-chev" : "#i-back");
+  if (S.tab !== "home" && S.stage) showStage(S.stage); // мапата ја зема новата ширина
+}
+$("#sideTgl").addEventListener("click", () => setSide(!S.sideClosed));
 // Логото води назад до почетната веб-страница (../). Пред да се замине, гласот се стопира.
 $("#brand").addEventListener("click", () => { stopReading(); if (S.live.on) tracker.stop(); });
 
@@ -1781,6 +1848,8 @@ function applyLang() {
   if (S.stage === "inside") drawInside();
   if (S.stage === "campus") drawCampus();
   live.labels();
+  setSide(S.sideClosed);
+  setSat(S.sat);
 }
 
 // ---------- старт ----------

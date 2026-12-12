@@ -3,119 +3,335 @@
 <head>
 <!-- Генерирано со tools/build_static.py. Не менувај рачно: смени ги web/ и data/, па изгради повторно. -->
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Патоказ</title>
-<meta name="description" content="Мапа на болници и државни институции во Македонија со внатрешни планови и AI водич до точниот шалтер.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2c-6 0-11 5-11 11 0 8 11 17 11 17s11-9 11-17c0-6-5-11-11-11z' fill='%23c8102e'/%3E%3Ccircle cx='16' cy='13' r='4.5' fill='%23fff'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Патоказ — најди го вистинскиот шалтер, од дома до врата</title>
+<meta name="description" content="Патоказ те води до болници и државни институции во Македонија: од дома до точниот кат и шалтер. Пишувај или зборувај на македонски, албански или англиски.">
+<meta name="theme-color" content="#ffffff">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Патоказ">
+<meta property="og:title" content="Патоказ — најди го вистинскиот шалтер, од дома до врата">
+<meta property="og:description" content="Кажи или напиши што ти треба. Патоказ ти покажува каде да одиш, на кој кат и што да понесеш.">
+<meta property="og:locale" content="mk_MK">
+<meta property="og:locale:alternate" content="sq_AL">
+<meta property="og:locale:alternate" content="en_GB">
+<meta name="twitter:card" content="summary">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2c-6 0-11 5-11 11 0 8 11 17 11 17s11-9 11-17c0-6-5-11-11-11z' fill='%232b59e0'/%3E%3Ccircle cx='16' cy='13' r='4.5' fill='%23ffd200'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preconnect" href="https://unpkg.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<script>
+  /* пред првото цртање: тема и кој дел да се прикаже (без трепкање) */
+  (function () {
+    var d = document.documentElement; d.classList.add("js");
+    try { var t = JSON.parse(localStorage.getItem("patokaz:theme")); if (t === "light" || t === "dark") d.dataset.theme = t; } catch (e) {}
+    var app = location.hash === "#app" || (/^http/.test(location.protocol) && /\/app\/?$/.test(location.pathname));
+    d.classList.add(app ? "is-app" : "is-landing");
+  })();
+</script>
 <style>
+/* Патоказ — една основна боја (сина), една акцентна (жолта како патоказ), неутрални нијанси.
+   Црвената е само за итни случаи (194 / 112), не е дел од палетата. */
 :root{
   color-scheme:light dark;
-  --bg:light-dark(#ffffff,#111418);
-  --panel:light-dark(#ffffff,#171b21);
-  --soft:light-dark(#f2f3f5,#20252d);
-  --line:light-dark(#dcdfe4,#2e343d);
-  --ink:light-dark(#14171c,#eef0f3);
-  --muted:light-dark(#5a626e,#a3abb7);
+  --brand:light-dark(#2b59e0,#7b9bff);
+  --brand-ink:light-dark(#ffffff,#0b1020);
+  --brand-soft:light-dark(#ecf1ff,#1c2542);
+  --accent:#ffd200;
+  --accent-ink:#14171c;
+  --bg:light-dark(#ffffff,#0f1218);
+  --panel:light-dark(#ffffff,#161a22);
+  --soft:light-dark(#f3f5f9,#1e232d);
+  --line:light-dark(#e1e5ec,#2c333f);
+  --ink:light-dark(#11151c,#eef1f6);
+  --muted:light-dark(#5b6472,#a7b0be);
   --red:#c8102e;
-  --sign:#ffd200;
-  --signink:#14171c;
+  --sign:var(--accent);
+  --signink:var(--accent-ink);
   --ok:light-dark(#0b7a3e,#4fd08a);
   --warn:light-dark(#9a5b00,#f2b24c);
+  --note:light-dark(#fff4cc,#3a3214);
   --room:light-dark(#ffffff,#1d2229);
   --corr:light-dark(#eef0f3,#262c35);
   --wall:light-dark(#2a3038,#8b94a1);
+  --shadow:0 1px 2px rgb(16 24 40/.06),0 12px 32px -8px rgb(16 24 40/.16);
+  --shadow-lg:0 2px 6px rgb(16 24 40/.06),0 28px 60px -18px rgb(16 24 40/.28);
+  --ease:cubic-bezier(.2,.7,.2,1);
   font-size:16px;
 }
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 :root.large{font-size:19px}
 *{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
 html,body{height:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 "Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 "Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--sign);outline-offset:2px}
-.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+a{color:var(--brand)}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px;border-radius:6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 [hidden]{display:none!important}
+.muted{color:var(--muted)}
+.fs-sm{font-size:.9rem}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.ic.big{width:36px;height:36px;stroke-width:1.6}
+
+/* дел што се прикажува: почетна или апликација (класата ја поставува скриптата во <head>) */
+html.is-landing #appView,html.is-app #landing{display:none}
+
+/* ---------- заеднички копчиња ---------- */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:0 22px;border-radius:999px;border:0;font-weight:600;font-size:1rem;text-decoration:none;white-space:nowrap;transition:transform .18s var(--ease),box-shadow .18s var(--ease),background-color .18s}
+.btn.primary,.primary{background:var(--brand);color:var(--brand-ink)}
+.btn.primary:hover{transform:translateY(-1px);box-shadow:0 10px 24px -8px color-mix(in srgb,var(--brand) 70%,transparent)}
+.btn:active,.primary:active,.ghost:active,.chip:active,.mic:active{transform:scale(.97)}
+.btn.xl{min-height:58px;padding:0 30px;font-size:1.15rem}
+.btn.xl .ic{width:22px;height:22px}
+.btn.primary .ic{transition:transform .18s var(--ease)}
+.btn.primary:hover .ic{transform:translateX(3px)}
+.btn.soft{background:var(--brand-soft);color:var(--brand)}
+.icon-btn{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.icon-btn:hover{background:var(--soft)}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:800;font-size:1.3rem;letter-spacing:-.01em}
+.brand svg{width:28px;height:28px}
+.brand.small{font-size:1rem}
+.brand.small svg{width:20px;height:20px}
+.js-theme .sun{display:none}
+.js-theme[aria-pressed=true] .sun{display:block}
+.js-theme[aria-pressed=true] .moon{display:none}
+
+/* =================================================================
+   ПОЧЕТНА СТРАНИЦА
+   ================================================================= */
+.skip{position:absolute;left:12px;top:-60px;z-index:100;background:var(--brand);color:var(--brand-ink);padding:10px 16px;border-radius:10px;text-decoration:none;font-weight:600}
+.skip:focus{top:12px}
+html{scroll-behavior:smooth}
+.landing section[id]{scroll-margin-top:80px}
+.lnav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;height:68px;padding:0 max(20px,calc((100vw - 1200px)/2));background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:saturate(1.6) blur(14px);-webkit-backdrop-filter:saturate(1.6) blur(14px);border-bottom:1px solid transparent;transition:border-color .2s,box-shadow .2s}
+.lnav.scrolled{border-bottom-color:var(--line);box-shadow:0 6px 20px -16px rgb(0 0 0/.4)}
+.lnav-links{display:none;gap:4px;margin-left:12px}
+.lnav-links a{color:var(--muted);text-decoration:none;font-weight:500;padding:10px 12px;border-radius:10px}
+.lnav-links a:hover{color:var(--ink);background:var(--soft)}
+.lnav-tools{display:flex;align-items:center;gap:8px;margin-left:auto}
+.lang{height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 8px}
+.lnav .btn{min-height:44px;padding:0 18px}
+
+.hero{position:relative;display:grid;gap:40px;align-items:center;padding:clamp(40px,8vw,110px) max(20px,calc((100vw - 1200px)/2)) clamp(48px,8vw,120px);overflow:hidden;isolation:isolate}
+.hero::before{content:"";position:absolute;inset:-20% -10% auto;height:120%;z-index:-1;background:
+  radial-gradient(40% 50% at 85% 20%,color-mix(in srgb,var(--brand) 18%,transparent),transparent 70%),
+  radial-gradient(35% 40% at 10% 80%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%)}
+.eyebrow{display:inline-block;margin:0 0 18px;padding:6px 12px;border-radius:999px;background:var(--brand-soft);color:var(--brand);font-weight:600;font-size:.9rem}
+.hero h1{font-size:clamp(2.3rem,6.2vw,4.5rem);line-height:1.03;letter-spacing:-.035em;font-weight:800;margin:0 0 20px;max-width:14ch}
+.hero h1:focus{outline:none}
+.lead{font-size:clamp(1.1rem,1.6vw,1.3rem);color:var(--muted);margin:0 0 32px;max-width:36ch;line-height:1.5}
+.hint{margin:16px 0 0;color:var(--muted);font-size:.92rem}
+
+.hero-visual{position:relative;aspect-ratio:5/4;max-width:560px;width:100%;justify-self:center}
+.hv-map{position:absolute;inset:0 6% 8% 0;border-radius:28px;overflow:hidden;background:var(--soft);box-shadow:var(--shadow-lg);border:1px solid var(--line)}
+.hv-map svg{width:100%;height:100%;display:block}
+.hv-park{fill:light-dark(#dff3e6,#1b2d24)}
+.hv-road{stroke:light-dark(#ffffff,#2a313c);stroke-width:14;fill:none}
+.hv-road.thin{stroke-width:6}
+.hv-route{fill:none;stroke:var(--brand);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:14 12;animation:dash 1.6s linear infinite}
+.hv-me{fill:var(--brand);stroke:#fff;stroke-width:4}
+.hv-pin{fill:var(--brand);stroke:#fff;stroke-width:3}
+.hv-pin-dot{fill:var(--accent)}
+.hv-card{position:absolute;background:var(--panel);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow-lg);padding:14px 16px;animation:float 7s ease-in-out infinite alternate}
+.hv-steps{right:0;bottom:0;width:min(62%,280px);display:grid;gap:10px}
+.hv-row{display:grid;grid-template-columns:32px 1fr;gap:10px;align-items:center}
+.hv-row b{display:block;font-size:.95rem;line-height:1.2}
+.hv-row small{color:var(--muted);font-size:.8rem}
+.hv-row .num{width:30px;height:30px;font-size:.9rem}
+.hv-voice{left:-2%;top:8%;display:flex;align-items:center;gap:10px;font-weight:600;font-size:.95rem;animation-delay:-3s;max-width:78%}
+.hv-mic{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--brand);color:var(--brand-ink);flex:none}
+.hv-mic .ic{width:18px;height:18px}
+@keyframes float{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+
+.band{padding:clamp(56px,9vw,120px) max(20px,calc((100vw - 1200px)/2))}
+.band.soft{background:var(--soft)}
+.band h2{font-size:clamp(1.9rem,4vw,3rem);line-height:1.08;letter-spacing:-.03em;font-weight:800;margin:0 0 clamp(28px,4vw,56px);max-width:20ch}
+.band h3{font-size:1.2rem;margin:0 0 6px;letter-spacing:-.01em}
+.band p{margin:0;color:var(--muted)}
+.feat-ico{display:grid;place-items:center;width:56px;height:56px;border-radius:16px;background:var(--brand-soft);color:var(--brand);margin-bottom:18px}
+.feat-ico .ic{width:26px;height:26px}
+.sos-badge{background:light-dark(#fde8eb,#3a1a20);color:var(--red)}
+.how,.why{list-style:none;margin:0;padding:0;display:grid;gap:clamp(16px,2.4vw,28px)}
+.how li{position:relative;padding:28px;border-radius:24px;border:1px solid var(--line);background:var(--panel)}
+.how .n{position:absolute;top:24px;right:26px;font-size:2.6rem;font-weight:800;line-height:1;color:var(--line)}
+.why li{padding:28px;border-radius:24px;background:var(--panel);box-shadow:var(--shadow);transition:transform .25s var(--ease),box-shadow .25s var(--ease)}
+.why li:hover{transform:translateY(-3px);box-shadow:var(--shadow-lg)}
+
+.voice-band{display:grid;gap:40px;align-items:center}
+.voice-band h2{margin-bottom:16px}
+.says{list-style:none;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:10px}
+.says li{padding:10px 16px;border-radius:999px;background:var(--soft);font-weight:500}
+.vdemo{margin:0;justify-self:center;width:min(100%,460px);padding:28px;border-radius:28px;background:var(--panel);border:1px solid var(--line);box-shadow:var(--shadow-lg);display:flex;flex-direction:column;gap:14px}
+.demo-mic{position:relative;align-self:center;display:grid;place-items:center;width:76px;height:76px;border-radius:50%;background:var(--brand);color:var(--brand-ink);margin-bottom:6px}
+.demo-mic .ic{width:30px;height:30px;position:relative}
+.demo-mic i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--brand);opacity:0}
+.vdemo.playing .demo-mic i,.vdemo:hover .demo-mic i{animation:ring 1.8s var(--ease) infinite}
+.vdemo .demo-mic i+i{animation-delay:.6s!important}
+@keyframes ring{from{transform:scale(1);opacity:.6}to{transform:scale(1.7);opacity:0}}
+.bubble{margin:0;padding:12px 16px;border-radius:18px;max-width:88%;line-height:1.4}
+.bubble.you{align-self:flex-end;background:var(--brand);color:var(--brand-ink);border-bottom-right-radius:6px}
+.bubble.you small{display:block;opacity:.8;font-size:.78rem}
+.bubble.bot{align-self:flex-start;background:var(--soft);border-bottom-left-radius:6px;display:flex;gap:10px;align-items:flex-start}
+.bubble.bot .ic{color:var(--brand);margin-top:2px}
+.vdemo .btn{align-self:center;margin-top:6px}
+.vdemo .btn:disabled{opacity:.5;cursor:not-allowed}
+
+.final{text-align:center;display:grid;justify-items:center;gap:8px;background:
+  radial-gradient(60% 80% at 50% 0%,color-mix(in srgb,var(--brand) 14%,transparent),transparent 70%)}
+.final h2{margin-left:auto;margin-right:auto}
+.lfoot{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center;padding:28px max(20px,calc((100vw - 1200px)/2)) calc(28px + env(safe-area-inset-bottom));border-top:1px solid var(--line);color:var(--muted);font-size:.9rem}
+.foot-sos{margin-left:auto;color:var(--red);font-weight:700;text-decoration:none}
+
+html.js .reveal{opacity:0;transform:translateY(18px);transition:opacity .7s var(--ease),transform .7s var(--ease)}
+html.js .reveal.in{opacity:1;transform:none}
+.how li.reveal:nth-child(2),.why li.reveal:nth-child(2){transition-delay:.08s}
+.how li.reveal:nth-child(3),.why li.reveal:nth-child(3){transition-delay:.16s}
+.why li.reveal:nth-child(4){transition-delay:.24s}
+
+@media (min-width:640px){
+  .how{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .why{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:760px){ .lnav-links{display:flex} }
+@media (min-width:920px){
+  .hero{grid-template-columns:1.05fr .95fr}
+  .voice-band{grid-template-columns:1fr 1fr}
+}
+@media (min-width:1180px){ .why{grid-template-columns:repeat(4,minmax(0,1fr))} }
+@media (max-width:480px){
+  .lnav{gap:8px}
+  .lnav .btn{padding:0 14px;gap:6px}
+  .hero-visual{max-width:420px}
+}
+@media (max-width:400px){
+  .lnav .brand span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+}
+
+/* =================================================================
+   АПЛИКАЦИЈА
+   ================================================================= */
+html.is-app,html.is-app body{height:100%}
+html.is-app body{overflow:hidden}
+#appView{height:100%;display:flex;flex-direction:column}
 
 /* top bar */
 .top{display:flex;align-items:center;gap:12px;padding:10px max(16px,2vw);border-bottom:1px solid var(--line);background:var(--panel);z-index:1001;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:800;font-size:1.3rem;letter-spacing:-.01em}
-.brand svg{width:28px;height:28px}
-.brand path{fill:var(--red)}.brand circle{fill:#fff}
-.search{flex:1 1 260px}
+.top .brand{border-radius:10px;padding:4px 6px 4px 2px;margin-left:-2px}
+.top .brand:hover{background:var(--soft)}
+.search{flex:1 1 260px;display:flex;align-items:center;gap:8px}
 .search input,#roomQ{width:100%;height:44px;border:1px solid var(--line);border-radius:22px;padding:0 18px;background:var(--soft);font-size:16px}
+.search input{flex:1}
+.mic{position:relative;display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:0;background:var(--brand);color:var(--brand-ink);flex:none;box-shadow:0 6px 16px -6px color-mix(in srgb,var(--brand) 80%,transparent);transition:transform .15s var(--ease)}
+.mic:hover{transform:scale(1.05)}
+.mic.small{width:44px;height:44px}
+.mic.listening{background:var(--red);color:#fff}
+.mic.listening::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:3px solid var(--red);animation:ring 1.3s var(--ease) infinite}
 .prefs{position:relative;display:flex;gap:8px}
-select,.ghost{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 12px}
+select,.ghost{height:44px;border:1px solid var(--line);border-radius:12px;background:var(--panel);padding:0 12px}
+.ghost{display:inline-flex;align-items:center;justify-content:center;gap:8px;transition:background-color .15s}
+.ghost:hover{background:var(--soft)}
 #prefBtn{display:flex;align-items:center;gap:6px}
-#prefBtn svg{width:20px;height:20px;fill:currentColor}
-.pop{position:absolute;right:0;top:52px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 12px 32px rgb(0 0 0/.18);width:300px;display:grid;gap:10px;z-index:1002}
-.pop label{display:flex;gap:10px;align-items:center;min-height:32px}
-.pop input{width:20px;height:20px;accent-color:var(--red)}
-.sos{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:10px;background:var(--red);color:#fff;text-decoration:none;font-weight:600}
+.pop{position:absolute;right:0;top:52px;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow-lg);width:320px;max-width:calc(100vw - 24px);max-height:min(76vh,620px);overflow:auto;display:grid;gap:14px;z-index:1002}
+.pop fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}
+.pop fieldset+fieldset{border-top:1px solid var(--line);padding-top:12px}
+.pop legend{font-weight:700;font-size:.82rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:0;margin-bottom:6px}
+.pop label{display:flex;gap:10px;align-items:center;min-height:36px}
+.pop input[type=checkbox]{width:20px;height:20px;accent-color:var(--brand);flex:none}
+.pop .field{display:grid;gap:4px;align-items:stretch}
+.pop .field select{width:100%}
+.range{display:flex;align-items:center;gap:10px}
+.range input{flex:1;accent-color:var(--brand);height:32px}
+.range output{min-width:3.2em;font-variant-numeric:tabular-nums;font-weight:600}
+.linkbtn{background:none;border:0;padding:0;color:var(--brand);font-weight:600;text-decoration:underline;min-height:0}
+.note{margin:0;padding:10px 12px;border-radius:10px;background:var(--note);font-size:.88rem;line-height:1.4}
+.pop fieldset>select{width:100%}
+.sos{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:12px;background:var(--red);color:#fff;text-decoration:none;font-weight:600}
 .sos b{font-size:1.15rem}
 
 /* layout */
 .shell{flex:1;display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);min-height:0}
+.shell:focus{outline:none}
+.rail{display:none}
 .side{overflow-y:auto;border-right:1px solid var(--line);background:var(--panel);padding:20px max(16px,1.6vw) 40px}
 .grab{display:none}
 h1{font-size:clamp(1.6rem,2.3vw,2.1rem);line-height:1.08;margin:0 0 16px;font-weight:800;letter-spacing:-.02em}
-h2{font-size:1.35rem;line-height:1.15;margin:4px 0 6px}
+h2{font-size:1.35rem;line-height:1.15;margin:4px 0 6px;letter-spacing:-.01em}
 h3{font-size:1rem;margin:18px 0 8px}
-.muted{color:var(--muted)}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
-.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--panel)}
-.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip{min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--panel);transition:background-color .15s,border-color .15s}
+.chip:hover{border-color:var(--brand)}
+.chip.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 .chips.small{margin:0}
-.chips.small .chip{min-height:36px;font-size:.9rem;background:var(--panel);border-color:var(--line);text-align:start;padding:6px 12px;border-radius:18px}
+.chips.small .chip{min-height:44px;font-size:.92rem;background:var(--panel);border-color:var(--line);text-align:start;padding:8px 14px;border-radius:18px}
+.chips.small .chip:hover{border-color:var(--brand);color:var(--brand)}
 
 .list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
-.list button{width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;background:none;border:0;border-radius:12px;padding:10px 8px}
+.list button{width:100%;display:grid;grid-template-columns:40px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;background:none;border:0;border-radius:14px;padding:10px 8px;min-height:56px;transition:background-color .15s}
 .list button:hover{background:var(--soft)}
-.list .ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--soft);font-weight:800;color:var(--red)}
+.list .ico{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--brand-soft);font-weight:800;color:var(--brand)}
 .list b{display:block;font-weight:600;line-height:1.25}
 .list small{color:var(--muted)}
+.list .empty{padding:24px 8px;display:grid;gap:12px;justify-items:start;color:var(--muted)}
+.list .empty p{margin:0}
 .tag{font-size:.78rem;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--muted);white-space:nowrap}
 .tag.live{background:var(--sign);color:var(--signink)}
-.tag.demo{background:light-dark(#fff1c2,#3d3410);color:light-dark(#6b4e00,#f2d27a)}
+.tag.demo{background:var(--note);color:light-dark(#6b4e00,#f2d27a)}
+.tags{margin:6px 0 0}
 
 .link{background:none;border:0;padding:8px 0;color:var(--muted);min-height:44px}
-.ask{display:grid;gap:10px;margin:18px 0;padding:16px;border-radius:16px;background:var(--soft)}
+.link:hover{color:var(--ink)}
+.ask{display:grid;gap:12px;margin:18px 0;padding:16px;border-radius:18px;background:var(--soft)}
+.ask-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .ask label{font-weight:600;font-size:1.1rem}
 textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);resize:vertical;font-size:16px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.primary{height:50px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;font-size:1.05rem}
+.primary{display:inline-flex;align-items:center;justify-content:center;gap:10px;height:52px;border:0;border-radius:14px;font-weight:600;font-size:1.05rem;transition:filter .15s,transform .15s}
+.primary:hover{filter:brightness(1.07)}
 .primary:disabled{opacity:.6}
 
 /* result */
+.result{min-height:0}
+.empty-state{display:grid;justify-items:center;text-align:center;gap:8px;padding:28px 16px;color:var(--muted);border:1.5px dashed var(--line);border-radius:18px}
+.empty-state p{margin:0;max-width:42ch}
+.empty-state .ic{color:var(--brand)}
 .banner{border-radius:14px;padding:16px;margin:0 0 14px}
+.banner p{margin:0 0 10px}
+.banner p:last-child{margin:0}
 .banner.sos{display:block;height:auto;background:var(--red);color:#fff}
 .banner.sos a{color:#fff;font-weight:800;font-size:1.6rem}
-.banner.note{background:light-dark(#fff1c2,#3d3410)}
-.summary{font-size:1.15rem;font-weight:600;line-height:1.35;margin:0 0 12px}
+.banner.note{background:var(--note)}
+.readbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 14px}
+.rd{display:inline-grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel)}
+.rd:hover{background:var(--soft)}
+.rd.main{display:inline-flex;gap:8px;width:auto;padding:0 18px;border-radius:999px;background:var(--brand-soft);color:var(--brand);border-color:transparent;font-weight:600}
+.readbar.active .rd.main{background:var(--brand);color:var(--brand-ink)}
+.summary{font-size:1.15rem;font-weight:600;line-height:1.35;margin:0 0 12px;border-radius:10px;transition:background-color .2s}
+.summary.reading{background:var(--brand-soft)}
 .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 6px}
-.fact{background:var(--soft);border-radius:12px;padding:10px 12px}
+.fact{background:var(--soft);border-radius:14px;padding:12px 14px}
 .fact b{display:block;font-size:1.5rem;line-height:1.1}
 .fact span{font-size:.85rem;color:var(--muted)}
 .check{list-style:none;padding:0;margin:0;display:grid;gap:4px}
 .check label{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
-.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--ink);flex:none}
+.check input{width:22px;height:22px;margin-top:1px;accent-color:var(--brand);flex:none}
 .check input:checked+span{text-decoration:line-through;color:var(--muted)}
 .qs{list-style:none;padding:0;display:grid;gap:8px}
-.qs button{width:100%;text-align:start;min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--panel);padding:10px 12px;font-weight:600}
+.qs button{width:100%;text-align:start;min-height:44px;border-radius:12px;border:2px solid var(--brand);background:var(--panel);padding:10px 12px;font-weight:600}
 .steps{list-style:none;margin:0;padding:0;display:grid}
-.step{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.step{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:12px 8px;margin:0 -8px;border-top:1px solid var(--line);cursor:pointer;border-radius:12px;transition:background-color .2s}
+.step:hover{background:var(--soft)}
 .step:hover .num{transform:scale(1.06)}
-.num{width:36px;height:36px;border-radius:50%;background:var(--sign);color:var(--signink);font-weight:800;display:grid;place-items:center;border:2px solid var(--signink)}
+.step.reading{background:var(--brand-soft);box-shadow:inset 4px 0 0 var(--brand)}
+.num{width:36px;height:36px;border-radius:50%;background:var(--sign);color:var(--signink);font-weight:800;display:grid;place-items:center;border:2px solid var(--signink);transition:transform .15s}
 .step b{display:block;line-height:1.3}
 .where{font-weight:600}
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
 .pill{font-size:.82rem;padding:2px 8px;border-radius:6px;background:var(--soft)}
-.pill.open{color:var(--ok)}.pill.closed{color:var(--warn)}.pill.verify{background:light-dark(#fff1c2,#3d3410)}
+.pill.open{color:var(--ok)}.pill.closed{color:var(--warn)}.pill.verify{background:var(--note)}
 .docs{margin:4px 0;padding-left:18px;font-size:.95rem}
 .planb{font-size:.92rem;color:var(--muted);margin:4px 0 0}
 .planb b{display:inline;color:var(--ink)}
@@ -123,24 +339,28 @@ textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px
 .src{font-size:.82rem;color:var(--muted);margin-top:18px}
 .copy{margin-top:10px}
 .senior .planb,.senior .pill.extra{display:none}
-.spinner{display:flex;gap:10px;align-items:center;padding:16px 0;color:var(--muted)}
-.spinner i{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:spin 1s linear infinite}
+.spinner{display:flex;gap:10px;align-items:center;padding:16px 0;color:var(--muted);list-style:none}
+.spinner i{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--brand);animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(1turn)}}
 
 /* stage */
-.stage{position:relative;min-height:0}
+.stage{position:relative;min-height:0;background:var(--soft)}
+.stage:fullscreen{background:var(--bg)}
+.stage.fs{position:fixed;inset:0;z-index:3000}
 .map,.indoor{position:absolute;inset:0}
 .seg{position:absolute;z-index:1000;top:14px;left:50%;transform:translateX(-50%);display:flex;background:var(--panel);border-radius:24px;padding:4px;box-shadow:0 4px 18px rgb(0 0 0/.18)}
 .seg button{border:0;background:none;height:40px;padding:0 18px;border-radius:20px;font-weight:600;white-space:nowrap}
-.seg button.on{background:var(--ink);color:var(--bg)}
+.seg button.on{background:var(--brand);color:var(--brand-ink)}
 .seg button:disabled{opacity:.45;cursor:default}
+.mapctl{display:none}
+.mapfail{position:absolute;z-index:999;left:50%;top:50%;transform:translate(-50%,-50%);width:min(90%,360px);margin:0;padding:16px 18px;border-radius:16px;background:var(--panel);box-shadow:var(--shadow);text-align:center}
 .leaflet-container{font:inherit;background:var(--soft)}
 .map .osm{filter:saturate(.35) contrast(.95) brightness(1.04)}
 .map.dark .osm{filter:invert(1) hue-rotate(180deg) saturate(.3) brightness(.85)}
-.pin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--red);border:3px solid #fff;box-shadow:0 3px 8px rgb(0 0 0/.35);display:grid;place-items:center}
+.pin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--brand);border:3px solid #fff;box-shadow:0 3px 8px rgb(0 0 0/.35);display:grid;place-items:center}
 .pin i{transform:rotate(45deg);color:#fff;font-style:normal;font-weight:800;font-size:14px}
-.pin.soon{background:#fff;border-color:var(--red)}
-.pin.soon i{color:var(--red)}
+.pin.soon{background:#fff;border-color:var(--brand)}
+.pin.soon i{color:#2b59e0}
 .pin.sel{background:var(--sign);border-color:var(--signink)}
 .pin.sel i{color:var(--signink)}
 .me{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgb(26 115 232/.25)}
@@ -153,7 +373,7 @@ textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px
 .floorbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
 .floors{display:flex;gap:6px;flex-wrap:wrap}
 .floors button{position:relative;height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600}
-.floors button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.floors button.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
 .floors button.has::after{content:"";position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--sign);border:2px solid var(--signink)}
 #roomQ{max-width:320px;flex:1 1 200px}
 .plan{flex:1;min-height:0;display:grid;place-items:center}
@@ -173,7 +393,7 @@ svg .k-wc rect,svg .k-staff rect{fill:light-dark(#f4f5f7,#1a1e24)}
 svg .k-staff text{fill:var(--muted)}
 svg .hit rect{fill:var(--sign)!important;stroke:var(--signink);stroke-width:4}
 svg .hit text{fill:var(--signink)!important;font-weight:800}
-svg .found rect{stroke:var(--red);stroke-width:5}
+svg .found rect{stroke:var(--brand);stroke-width:5}
 svg .route{fill:none;stroke:var(--signink);stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
 svg .route2{fill:none;stroke:var(--sign);stroke-width:5;stroke-dasharray:14 12;stroke-linecap:round;stroke-linejoin:round;animation:dash 1.2s linear infinite}
 @keyframes dash{to{stroke-dashoffset:-26}}
@@ -188,11 +408,35 @@ svg .xfer text{fill:var(--bg);font-weight:800;font-size:14px}
 .roominfo{position:absolute;right:max(16px,2vw);bottom:16px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 10px 28px rgb(0 0 0/.18)}
 .roominfo b{display:block}
 
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+/* гласовна лента: слушање, препознаен текст за потврда, грешки */
+.voicebar{position:fixed;z-index:2500;left:50%;bottom:max(16px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(560px,calc(100% - 24px));background:var(--panel);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow-lg);padding:14px 16px 16px;display:grid;gap:8px;animation:rise .25s var(--ease)}
+@keyframes rise{from{opacity:0;transform:translate(-50%,12px)}to{opacity:1;transform:translate(-50%,0)}}
+.vb-head{display:flex;align-items:center;gap:12px}
+.vb-head b{flex:1;font-size:1.05rem}
+.vb-head .icon-btn{border:0}
+.vb-wave{display:none;align-items:center;gap:3px;height:22px}
+.vb-wave i{width:4px;height:8px;border-radius:2px;background:var(--red);animation:wave .9s ease-in-out infinite}
+.vb-wave i:nth-child(2){animation-delay:.15s}.vb-wave i:nth-child(3){animation-delay:.3s}.vb-wave i:nth-child(4){animation-delay:.45s}
+.voicebar.listening .vb-wave{display:inline-flex}
+@keyframes wave{0%,100%{height:6px}50%{height:22px}}
+.vb-text{margin:0;font-size:1.15rem;font-weight:600;line-height:1.35}
+.vb-note{margin:0;color:var(--muted);font-size:.93rem}
+.voicebar.error .vb-note{color:var(--ink);background:var(--note);padding:10px 12px;border-radius:12px}
+.vb-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.vb-actions .primary{height:48px;padding:0 20px;border-radius:999px;background:var(--brand);color:var(--brand-ink)}
+.vb-actions .ghost{height:48px;border-radius:999px;padding:0 18px}
 
-/* phone: map on top, sheet below */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
+  html.js .reveal{opacity:1;transform:none}
+}
+
+/* ---------- таблет (821–1023px): две колони, како досега ---------- */
+
+/* ---------- телефон (≤820px): мапа горе, листа под неа ---------- */
 @media (max-width:820px){
-  body{overflow:auto}
+  html.is-app body{overflow:auto}
+  #appView{height:auto;min-height:100%}
   .top{gap:8px}
   .search{order:5;flex-basis:100%}
   .prefs{margin-left:auto}
@@ -205,85 +449,330 @@ svg .xfer text{fill:var(--bg);font-weight:800;font-size:14px}
   .grab{display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:-8px auto 12px}
   .indoor{padding-top:64px}
   .roominfo{left:16px;right:16px;max-width:none}
+  .result{padding-bottom:96px}
 }
 @media (max-width:440px){
-  .brand span{font-size:1.1rem}
+  .top .brand span{font-size:1.1rem}
   #prefBtn span{display:none}
   .seg button{padding:0 12px;font-size:.9rem}
   select{padding:0 6px}
 }
+
+/* =================================================================
+   ДЕСКТОП (≥1024px): цела ширина, три колони — лента | содржина | мапа.
+   Само овде; мобилниот (≤820px) и таблет распоредот не се менуваат.
+   ================================================================= */
+@media (min-width:1024px){
+  :root{font-size:clamp(16px,.3vw + 12.2px,18px)}
+  :root.large{font-size:clamp(19px,.3vw + 15.2px,21px)}
+  .top{padding:12px clamp(16px,1.6vw,32px);gap:clamp(12px,1.2vw,20px);flex-wrap:nowrap}
+  .search{flex:0 1 640px;margin:0 auto}
+
+  .shell{
+    grid-template-columns:88px minmax(0,1fr) clamp(320px,28vw,560px);
+    transition:grid-template-columns .26s var(--ease);
+  }
+  .shell[data-map=wide]{grid-template-columns:88px minmax(0,1fr) clamp(480px,58vw,1500px)}
+
+  .rail{display:flex;flex-direction:column;gap:6px;padding:14px 10px;background:var(--panel);border-right:1px solid var(--line);overflow-y:auto}
+  .rail-btn{display:grid;justify-items:center;gap:4px;min-height:64px;padding:10px 4px;border:0;border-radius:16px;background:none;color:var(--muted);font-size:.76rem;font-weight:600;line-height:1.15;text-align:center;text-decoration:none;transition:background-color .15s,color .15s}
+  .rail-btn .ic{width:22px;height:22px}
+  .rail-btn:hover:not(:disabled){background:var(--soft);color:var(--ink)}
+  .rail-btn[aria-pressed=true]{background:var(--brand-soft);color:var(--brand)}
+  .rail-btn:disabled{opacity:.4;cursor:default}
+
+  .side{border-right:0;padding:clamp(24px,2.2vw,44px) clamp(24px,3vw,64px) 64px;container:main/inline-size}
+  .stage{border-left:1px solid var(--line)}
+
+  /* текстот останува читлив (~72 знаци), картичките се шират */
+  #browse h1{max-width:22ch;font-size:clamp(2rem,2.4vw,2.8rem)}
+  .side p,.summary,.step>div,.warn,.docs,.check,.qs,.banner{max-width:72ch}
+  .list{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+  .list button{height:100%;padding:16px;border:1px solid var(--line);border-radius:18px;align-items:start;transition:border-color .15s,box-shadow .2s,transform .2s var(--ease)}
+  .list button:hover{background:var(--panel);border-color:var(--brand);box-shadow:var(--shadow);transform:translateY(-2px)}
+  .list .empty{grid-column:1/-1}
+  .chips{gap:10px}
+
+  @container main (min-width:680px){
+    .detail-grid{display:grid;grid-template-columns:minmax(280px,360px) minmax(0,1fr);gap:clamp(24px,3vw,56px);align-items:start}
+    .detail-main{position:sticky;top:0}
+    .detail-grid .ask{margin-bottom:0}
+    .result{padding-top:18px}
+  }
+
+  /* контроли за големината на мапата */
+  .mapctl{display:flex;position:absolute;z-index:1000;left:14px;bottom:24px;gap:8px}
+  .ctl{display:grid;place-items:center;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);box-shadow:var(--shadow);transition:background-color .15s,transform .15s}
+  .ctl:hover{background:var(--soft)}
+  .ctl:active{transform:scale(.95)}
+  .ctl.on{background:var(--brand);color:var(--brand-ink);border-color:var(--brand)}
+  .ctl .co,.ctl.on .ex{display:none}
+  .ctl.on .co{display:block}
+  .shell[data-map=compact] .seg{transform:translateX(-50%) scale(.92)}
+  .shell[data-map=compact] .seg button{padding:0 12px}
+  .shell[data-map=compact] .indoor{padding-left:12px;padding-right:12px}
+  .shell[data-map=compact] #roomQ{flex-basis:100%;max-width:none}
+}
+@media (min-width:1024px) and (prefers-reduced-motion:reduce){ .shell{transition:none} }
+@media (min-width:1600px){
+  .shell{grid-template-columns:96px minmax(0,1fr) clamp(320px,28vw,620px)}
+  .shell[data-map=wide]{grid-template-columns:96px minmax(0,1fr) clamp(480px,58vw,1500px)}
+}
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <defs>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3M8 21h8"/></symbol>
+    <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10M10 20v-6h4v6"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14"/></symbol>
+    <symbol id="i-building" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h1M14 7h1M9 11h1M14 11h1M9 15h1M14 15h1M10 21v-3h4v3"/></symbol>
+    <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24"><path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/></symbol>
+    <symbol id="i-collapse" viewBox="0 0 24 24"><path d="M4 14h6v6M20 10h-6V4M14 10l7-7M3 21l7-7"/></symbol>
+    <symbol id="i-full" viewBox="0 0 24 24"><path d="M3 8V3h5M21 8V3h-5M3 16v5h5M21 16v5h-5"/></symbol>
+    <symbol id="i-fullx" viewBox="0 0 24 24"><path d="M8 3v5H3M16 3v5h5M8 21v-5H3M16 21v-5h5"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 9a4 4 0 0 1 0 6M19.5 6a8 8 0 0 1 0 12"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="6" y="6" width="12" height="12" rx="2"/></symbol>
+    <symbol id="i-next" viewBox="0 0 24 24"><path d="M6 5l9 7-9 7zM18 5v14"/></symbol>
+    <symbol id="i-prev" viewBox="0 0 24 24"><path d="M18 5l-9 7 9 7zM6 5v14"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-12a7 7 0 0 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></symbol>
+    <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h7.5a3.5 3.5 0 0 0 0-7h-7a3.5 3.5 0 0 1 0-7H16"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></symbol>
+    <symbol id="i-access" viewBox="0 0 24 24"><circle cx="12" cy="4.5" r="2"/><path d="M5 8.5l7 1.5 7-1.5M12 10v5m0 0l-3 6m3-6l3 6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></symbol>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M4 12l16-8-6 16-3-7-7-1z"/></symbol>
+    <symbol id="i-locate" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="7"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+    <symbol id="i-logo" viewBox="0 0 32 32"><path style="fill:var(--brand)" d="M16 2c-6 0-11 5-11 11 0 8 11 17 11 17s11-9 11-17c0-6-5-11-11-11z"/><circle style="fill:var(--accent)" cx="16" cy="13" r="4.5"/></symbol>
+  </defs>
+</svg>
+
+<!-- =================== ПОЧЕТНА СТРАНИЦА =================== -->
+<div id="landing" class="landing">
+  <a class="skip" href="#heroTitle" data-i18n="skip">Прескокни до содржината</a>
+  <header class="lnav">
+    <a class="brand" href="#top" aria-label="Патоказ"><svg aria-hidden="true"><use href="#i-logo"/></svg><span>Патоказ</span></a>
+    <nav class="lnav-links" aria-label="Делови од страницата">
+      <a href="#how" data-i18n="navHow">Како работи</a>
+      <a href="#why" data-i18n="navWhy">Предности</a>
+      <a href="#voice" data-i18n="navVoice">Глас</a>
+    </nav>
+    <div class="lnav-tools">
+      <select class="js-lang lang" aria-label="Јазик / Gjuha / Language">
+        <option value="mk">МК</option><option value="sq">SQ</option><option value="en">EN</option>
+      </select>
+      <button type="button" class="icon-btn js-theme" aria-pressed="false" data-i18n-aria="themeToggle" aria-label="Промени ја темата">
+        <svg class="ic sun" aria-hidden="true"><use href="#i-sun"/></svg><svg class="ic moon" aria-hidden="true"><use href="#i-moon"/></svg>
+      </button>
+      <a class="btn primary" href="#app" data-go="app"><span data-i18n="start">Започни</span><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div class="hero-text">
+        <p class="eyebrow" data-i18n="heroEyebrow">Болници и институции во Македонија</p>
+        <h1 id="heroTitle" tabindex="-1" data-i18n="heroTitle">Најди го вистинскиот шалтер — од дома до врата.</h1>
+        <p class="lead" data-i18n="heroLead">Кажи или напиши што ти треба. Патоказ ти покажува каде да одиш, на кој кат и што да понесеш.</p>
+        <a class="btn primary xl" href="#app" data-go="app"><span data-i18n="start">Започни</span><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+        <p class="hint" data-i18n="heroNote">Без регистрација · македонски, албански, англиски</p>
+      </div>
+      <div class="hero-visual" aria-hidden="true">
+        <div class="hv-map">
+          <svg viewBox="0 0 480 380" preserveAspectRatio="xMidYMid slice">
+            <rect class="hv-park" x="300" y="40" width="130" height="90" rx="18"/>
+            <rect class="hv-park" x="40" y="250" width="110" height="80" rx="18"/>
+            <path class="hv-road" d="M-10 120 H500 M-10 230 H500 M120 -10 V400 M260 -10 V400 M390 -10 V400"/>
+            <path class="hv-road thin" d="M-10 60 H500 M-10 300 H500 M190 -10 V400 M330 -10 V400"/>
+            <path class="hv-route" d="M120 330 V230 H260 V120 H390"/>
+            <circle class="hv-me" cx="120" cy="330" r="9"/>
+            <g transform="translate(390 120)"><path class="hv-pin" d="M0 0c-14-12-20-21-20-29a20 20 0 0 1 40 0c0 8-6 17-20 29z"/><circle class="hv-pin-dot" cx="0" cy="-29" r="7"/></g>
+          </svg>
+        </div>
+        <div class="hv-card hv-steps">
+          <div class="hv-row"><span class="num">1</span><span><b data-i18n="hvStep1">Шалтер за прием</b><small data-i18n="hvStep1s">Приземје · ~5 мин</small></span></div>
+          <div class="hv-row"><span class="num">2</span><span><b data-i18n="hvStep2">Лабораторија</b><small data-i18n="hvStep2s">Кат 1 · со лифт</small></span></div>
+        </div>
+        <div class="hv-card hv-voice"><span class="hv-mic"><svg class="ic"><use href="#i-mic"/></svg></span><span data-i18n="voiceEx1">„Имам упат за кардиолог“</span></div>
+      </div>
+    </section>
+
+    <section id="how" class="band" aria-labelledby="howTitle">
+      <h2 id="howTitle" class="reveal" data-i18n="howTitle">Како работи</h2>
+      <ol class="how">
+        <li class="reveal"><span class="feat-ico"><svg class="ic"><use href="#i-pin"/></svg></span><span class="n">1</span><h3 data-i18n="how1t">Избери место</h3><p data-i18n="how1">Најди ја болницата или институцијата на мапата.</p></li>
+        <li class="reveal"><span class="feat-ico"><svg class="ic"><use href="#i-chat"/></svg></span><span class="n">2</span><h3 data-i18n="how2t">Кажи што ти треба</h3><p data-i18n="how2">Напиши или изговори го со свои зборови.</p></li>
+        <li class="reveal"><span class="feat-ico"><svg class="ic"><use href="#i-route"/></svg></span><span class="n">3</span><h3 data-i18n="how3t">Следи ги чекорите</h3><p data-i18n="how3">Добиваш пат до зградата, катот и шалтерот.</p></li>
+      </ol>
+    </section>
+
+    <section id="why" class="band soft" aria-labelledby="whyTitle">
+      <h2 id="whyTitle" class="reveal" data-i18n="whyTitle">Зошто Патоказ</h2>
+      <ul class="why">
+        <li class="reveal"><span class="feat-ico"><svg class="ic"><use href="#i-layers"/></svg></span><h3 data-i18n="why1t">Од влезот до шалтерот</h3><p data-i18n="why1">Патот го цртаме и внатре во зградата, кат по кат.</p></li>
+        <li class="reveal"><span class="feat-ico"><svg class="ic"><use href="#i-access"/></svg></span><h3 data-i18n="why2t">Пристапно за сите</h3><p data-i18n="why2">Рута без скали, поголем текст и едноставен приказ за постари лица.</p></li>
+        <li class="reveal"><span class="feat-ico sos-badge"><svg class="ic"><use href="#i-phone"/></svg></span><h3 data-i18n="why3t">Итно пред сè</h3><p data-i18n="why3">Ако опишеш итна состојба, веднаш ги добиваш 194 и 112.</p></li>
+        <li class="reveal"><span class="feat-ico"><svg class="ic"><use href="#i-globe"/></svg></span><h3 data-i18n="why4t">На твој јазик</h3><p data-i18n="why4">Македонски, албански или англиски. Пишувај или зборувај.</p></li>
+      </ul>
+    </section>
+
+    <section id="voice" class="band voice-band" aria-labelledby="voiceTitle">
+      <div class="voice-text reveal">
+        <h2 id="voiceTitle" data-i18n="voiceTitle">Зборувај наместо да пишуваш</h2>
+        <p class="lead" data-i18n="voiceLead">Притисни го микрофонот и кажи што ти треба. Патоказ ги чита чекорите на глас, еден по еден.</p>
+        <ul class="says">
+          <li data-i18n="voiceEx1">„Имам упат за кардиолог“</li>
+          <li data-i18n="voiceEx2">„Зголеми ја мапата“</li>
+          <li data-i18n="voiceEx3">„Прочитај ги чекорите“</li>
+        </ul>
+      </div>
+      <figure class="vdemo reveal">
+        <div class="demo-mic" aria-hidden="true"><i></i><i></i><svg class="ic"><use href="#i-mic"/></svg></div>
+        <p class="bubble you"><small data-i18n="demoHeard">Слушнав</small><span data-i18n="demoQ">Треба да извадам крв</span></p>
+        <p class="bubble bot"><svg class="ic" aria-hidden="true"><use href="#i-volume"/></svg><span data-i18n="demoA">Чекор 1: Лабораторија, приземје. Понесете упат и здравствена книшка.</span></p>
+        <button type="button" id="demoPlay" class="btn soft" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="demoBtn">Чуј пример</span></button>
+        <p id="demoNote" class="muted fs-sm" hidden data-i18n="demoNoTts">Овој прелистувач не може да чита на глас.</p>
+      </figure>
+    </section>
+
+    <section class="band final" aria-labelledby="finalTitle">
+      <h2 id="finalTitle" class="reveal" data-i18n="finalTitle">Подготвени? Патот почнува тука.</h2>
+      <a class="btn primary xl reveal" href="#app" data-go="app"><span data-i18n="start">Започни</span><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></a>
+    </section>
+  </main>
+
+  <footer class="lfoot">
+    <span class="brand small"><svg aria-hidden="true"><use href="#i-logo"/></svg>Патоказ</span>
+    <span data-i18n="footNote">Податоците во апликацијата се демо. Пред да тргнете, проверете кај институцијата.</span>
+    <a href="tel:194" class="foot-sos" data-i18n="footSos">Итно: 194 · 112</a>
+  </footer>
+</div>
+
+<!-- =================== АПЛИКАЦИЈА (/app) =================== -->
+<div id="appView" class="appview">
 <header class="top">
-  <a class="brand" href="#" aria-label="Патоказ — почетна">
-    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c-6 0-11 5-11 11 0 8 11 17 11 17s11-9 11-17c0-6-5-11-11-11z"/><circle cx="16" cy="13" r="4.5"/></svg>
+  <a class="brand" href="#top" data-go="home" data-i18n-title="backHome" title="Назад на почетната страница">
+    <svg aria-hidden="true"><use href="#i-logo"/></svg>
     <span>Патоказ</span>
   </a>
-  <label class="search">
-    <span class="sr" data-i18n="search">Барај</span>
+  <div class="search">
+    <label for="q" class="sr" data-i18n="search">Барај</label>
     <input id="q" type="search" autocomplete="off" data-i18n-ph="searchPh" placeholder="Барај болница, институција или град">
-  </label>
+    <button type="button" id="micBtn" class="mic" aria-pressed="false" data-i18n-aria="mic" aria-label="Зборувај">
+      <svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg>
+    </button>
+  </div>
   <div class="prefs">
-    <select id="lang" aria-label="Јазик">
+    <select id="lang" class="js-lang" aria-label="Јазик / Gjuha / Language">
       <option value="mk">МК</option>
       <option value="sq">SQ</option>
       <option value="en">EN</option>
     </select>
-    <button id="prefBtn" class="ghost" aria-expanded="false" aria-controls="prefPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M5 8.5l7 1.5 7-1.5M12 10v5m0 0l-3 6m3-6l3 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="access">Пристапност</span></button>
+    <button id="prefBtn" class="ghost" aria-expanded="false" aria-controls="prefPanel"><svg class="ic" aria-hidden="true"><use href="#i-sliders"/></svg><span data-i18n="settings">Поставки</span></button>
     <div id="prefPanel" class="pop" hidden>
-      <label><input type="checkbox" id="stepFree"> <span data-i18n="stepFree">Рута без скали (лифт и рампи)</span></label>
-      <label><input type="checkbox" id="largeText"> <span data-i18n="largeText">Поголем текст</span></label>
-      <label><input type="checkbox" id="senior"> <span data-i18n="senior">Едноставен приказ за постари лица</span></label>
+      <fieldset>
+        <legend data-i18n="access">Пристапност</legend>
+        <label><input type="checkbox" id="stepFree"> <span data-i18n="stepFree">Рута без скали (лифт и рампи)</span></label>
+        <label><input type="checkbox" id="largeText"> <span data-i18n="largeText">Поголем текст</span></label>
+        <label><input type="checkbox" id="senior"> <span data-i18n="senior">Едноставен приказ за постари лица</span></label>
+      </fieldset>
+      <fieldset>
+        <legend data-i18n="voiceGroup">Глас</legend>
+        <label><input type="checkbox" id="voiceOn"> <span data-i18n="voiceOn">Читај ги одговорите на глас</span></label>
+        <label class="field"><span data-i18n="voiceRate">Брзина на читање</span>
+          <span class="range"><input type="range" id="voiceRate" min="0.6" max="1.6" step="0.1" value="1"><output id="voiceRateOut" for="voiceRate">1.0×</output></span></label>
+        <label class="field"><span data-i18n="voiceName">Глас</span><select id="voiceSel"></select></label>
+        <p id="voiceNote" class="note" hidden></p>
+        <button type="button" id="voiceTest" class="ghost"><svg class="ic" aria-hidden="true"><use href="#i-play"/></svg><span data-i18n="voiceTest">Пробај</span></button>
+      </fieldset>
+      <fieldset>
+        <legend data-i18n="themeGroup">Тема</legend>
+        <select class="js-theme-sel" aria-label="Тема" data-i18n-aria="themeGroup">
+          <option value="auto" data-i18n="themeAuto">Автоматски</option>
+          <option value="light" data-i18n="themeLight">Светла</option>
+          <option value="dark" data-i18n="themeDark">Темна</option>
+        </select>
+      </fieldset>
     </div>
   </div>
   <a class="sos" href="tel:194"><b>194</b> <span data-i18n="sos">Итно? Јави се</span></a>
 </header>
 
-<main class="shell">
+<main class="shell" id="appMain" tabindex="-1">
+  <nav class="rail" aria-label="Апликација">
+    <a class="rail-btn" href="#top" data-go="home"><svg class="ic" aria-hidden="true"><use href="#i-home"/></svg><span data-i18n="home">Почетна</span></a>
+    <button type="button" class="rail-btn" id="railList"><svg class="ic" aria-hidden="true"><use href="#i-list"/></svg><span data-i18n="places">Места</span></button>
+    <button type="button" class="rail-btn" id="railMap" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#i-map"/></svg><span data-i18n="tabMap">Мапа</span></button>
+    <button type="button" class="rail-btn" id="railIn" disabled><svg class="ic" aria-hidden="true"><use href="#i-building"/></svg><span data-i18n="inside">Внатре</span></button>
+  </nav>
+
   <aside class="side" id="side">
     <div class="grab" aria-hidden="true"></div>
 
     <section id="browse">
       <h1 data-i18n="title">Најди го вистинскиот шалтер, од дома до врата</h1>
-      <div class="chips" role="tablist" aria-label="Категории">
-        <button class="chip on" data-cat="all" data-i18n="catAll">Сите</button>
-        <button class="chip" data-cat="hospital" data-i18n="catHospital">Болници</button>
-        <button class="chip" data-cat="health_center" data-i18n="catHealth">Здравствени домови</button>
-        <button class="chip" data-cat="administration" data-i18n="catAdmin">Државни институции</button>
+      <div class="chips" role="group" aria-label="Категории">
+        <button class="chip on" data-cat="all" aria-pressed="true" data-i18n="catAll">Сите</button>
+        <button class="chip" data-cat="hospital" aria-pressed="false" data-i18n="catHospital">Болници</button>
+        <button class="chip" data-cat="health_center" aria-pressed="false" data-i18n="catHealth">Здравствени домови</button>
+        <button class="chip" data-cat="administration" aria-pressed="false" data-i18n="catAdmin">Државни институции</button>
       </div>
       <ul id="list" class="list"></ul>
     </section>
 
     <section id="detail" hidden>
       <button id="back" class="link" data-i18n="back">← Сите места</button>
-      <div id="instHead"></div>
-
-      <form id="ask" class="ask">
-        <label for="msg" data-i18n="askLabel">Што треба да завршите?</label>
-        <textarea id="msg" rows="3" maxlength="2000" data-i18n-ph="askPh" placeholder="На пр. имам упат за кардиолог и треба да извадам крв"></textarea>
-        <div id="examples" class="chips small"></div>
-        <div class="row">
-          <button type="button" id="locBtn" class="ghost" data-i18n="myLoc">Мојата локација</button>
-          <span id="locText" class="muted" data-i18n="locHint">или кликнете на мапата</span>
+      <div class="detail-grid">
+        <div class="detail-main">
+          <div id="instHead"></div>
+          <form id="ask" class="ask">
+            <div class="ask-head">
+              <label for="msg" data-i18n="askLabel">Што треба да завршите?</label>
+              <button type="button" id="askMic" class="mic small" aria-pressed="false" data-i18n-aria="mic" aria-label="Зборувај"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></button>
+            </div>
+            <textarea id="msg" rows="3" maxlength="2000" data-i18n-ph="askPh" placeholder="На пр. имам упат за кардиолог и треба да извадам крв"></textarea>
+            <div id="examples" class="chips small"></div>
+            <div class="row">
+              <button type="button" id="locBtn" class="ghost"><svg class="ic" aria-hidden="true"><use href="#i-locate"/></svg><span data-i18n="myLoc">Мојата локација</span></button>
+              <span id="locText" class="muted" data-i18n="locHint">или кликнете на мапата</span>
+            </div>
+            <button id="go" class="primary" type="submit"><span data-i18n="go">Најди пат</span><svg class="ic" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+          </form>
         </div>
-        <button id="go" class="primary" type="submit" data-i18n="go">Најди пат</button>
-      </form>
-
-      <div id="result" aria-live="polite"></div>
+        <div id="result" class="result" aria-live="polite"></div>
+      </div>
     </section>
   </aside>
 
-  <section class="stage">
+  <section class="stage" aria-label="Мапа и план на зградата">
     <div class="seg" role="tablist" aria-label="Приказ">
       <button id="tabMap" class="on" role="tab" aria-selected="true" data-i18n="tabMap">Мапа</button>
       <button id="tabIn" role="tab" aria-selected="false" disabled data-i18n="tabIn">Внатре во зградата</button>
     </div>
+    <div class="mapctl" role="group" aria-label="Големина на мапата">
+      <button type="button" id="mapToggle" class="ctl" aria-pressed="false" data-i18n-aria="mapExpand" aria-label="Зголеми ја мапата">
+        <svg class="ic ex" aria-hidden="true"><use href="#i-expand"/></svg><svg class="ic co" aria-hidden="true"><use href="#i-collapse"/></svg>
+      </button>
+      <button type="button" id="mapFull" class="ctl" aria-pressed="false" data-i18n-aria="fullscreen" aria-label="Цел екран">
+        <svg class="ic ex" aria-hidden="true"><use href="#i-full"/></svg><svg class="ic co" aria-hidden="true"><use href="#i-fullx"/></svg>
+      </button>
+    </div>
     <div id="map" class="map" aria-label="Мапа"></div>
+    <p id="mapFail" class="mapfail" role="alert" hidden data-i18n="mapFail">Мапата не може да се вчита. Проверете ја интернет врската. Другите делови работат.</p>
     <div id="indoor" class="indoor" hidden>
       <div class="floorbar">
-        <div id="floors" class="floors" role="tablist" aria-label="Катови"></div>
-        <input id="roomQ" type="search" data-i18n-ph="roomPh" placeholder="Барај соба или шалтер">
+        <div id="floors" class="floors" role="group" aria-label="Катови"></div>
+        <input id="roomQ" type="search" data-i18n-ph="roomPh" placeholder="Барај соба или шалтер" aria-label="Барај соба или шалтер" data-i18n-aria="roomPh">
       </div>
       <div class="plan"><svg id="plan" viewBox="-44 0 1088 606" role="img" aria-label="Внатрешен план"></svg></div>
       <div id="roomInfo" class="roominfo" hidden></div>
@@ -291,7 +780,21 @@ svg .xfer text{fill:var(--bg);font-weight:800;font-size:14px}
   </section>
 </main>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<div id="voiceBar" class="voicebar" role="region" aria-label="Глас" hidden>
+  <div class="vb-head">
+    <span class="vb-wave" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+    <b id="vbTitle" aria-live="polite"></b>
+    <button type="button" id="vbClose" class="icon-btn" data-i18n-aria="close" aria-label="Затвори"><svg class="ic" aria-hidden="true"><use href="#i-x"/></svg></button>
+  </div>
+  <p id="vbText" class="vb-text" aria-live="polite"></p>
+  <p id="vbNote" class="vb-note" aria-live="polite"></p>
+  <div class="vb-actions">
+    <button type="button" id="vbSend" class="primary" hidden><svg class="ic" aria-hidden="true"><use href="#i-send"/></svg><span data-i18n="send">Испрати</span></button>
+    <button type="button" id="vbAgain" class="ghost"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg><span data-i18n="again">Повторно</span></button>
+  </div>
+</div>
+</div>
+
 <script>window.PATOKAZ_DATA = {"institutions":{"kc-majka-tereza":{"id":"kc-majka-tereza","type":"hospital","name":{"mk":"Клинички центар „Мајка Тереза“","sq":"Qendra Klinike „Nënë Tereza“","en":"Mother Teresa Clinical Center"},"city":"Скопје","address":"ул. Водњанска 17, Скопје","coords":[41.9887,21.4192],"coords_verified":false,"last_updated":"2026-11-28","data_status":"demo","data_note":"ДЕМО податоци за распоред, шалтери и работно време. Пред употреба во живо, заменете ги со потврдени податоци од институцијата.","crowd_data":false,"emergency":{"room":"f0_er","entrance":"e_er","phones":["194","112"],"note":"Ургентниот центар работи 0–24. Влезот за итни случаи е од источната страна на зградата."},"access":[{"mode":"bus","text":"Градски автобус до постојката кај Клиничкиот центар (линиите проверете ги кај ЈСП Скопје). Од постојката, главниот влез е на околу 3 минути пеш."},{"mode":"car","text":"Платен паркинг кај западниот дел од комплексот. Местата за лица со попреченост се најблиску до главниот влез."},{"mode":"walk","text":"Пешачки пристап од ул. Водњанска до главниот влез."}],"entrances":[{"id":"e_main","name":"Главен влез","x":0,"y":280,"corridor_x":30,"step_free":true,"note":"Рампа десно од скалите, автоматски врати."},{"id":"e_park","name":"Влез од паркинг","x":830,"y":560,"corridor_x":830,"step_free":false,"note":"5 скали, без рампа."},{"id":"e_er","name":"Влез Итна помош","x":1000,"y":280,"corridor_x":970,"step_free":true,"note":"Само за итни случаи и возила на брза помош."}],"floors":[{"level":0,"name":"Приземје","rooms":[{"id":"f0_info","name":"Информации","kind":"info","side":"top","x":40,"w":110,"hours":{"days":[1,2,3,4,5,6,7],"open":"07:00","close":"20:00"}},{"id":"f0_s1","name":"Шалтер 1 — Прием и регистрација","kind":"counter","side":"top","x":160,"w":90,"hours":{"days":[1,2,3,4,5],"open":"07:00","close":"15:00","break":["10:00","10:30"]}},{"id":"f0_s2","name":"Шалтер 2 — Прием и регистрација","kind":"counter","side":"top","x":260,"w":90,"hours":{"days":[1,2,3,4,5],"open":"07:00","close":"15:00","break":["10:30","11:00"]}},{"id":"f0_s3","name":"Шалтер 3 — Наплата партиципација","kind":"counter","side":"top","x":360,"w":100,"hours":{"days":[1,2,3,4,5],"open":"07:00","close":"15:00","break":["11:00","11:30"]}},{"id":"f0_wc","name":"WC","kind":"wc","side":"top","x":470,"w":60},{"id":"f0_lab","name":"Лабораторија — вадење крв","kind":"clinic","side":"top","x":540,"w":180,"hours":{"days":[1,2,3,4,5],"open":"07:00","close":"10:00"}},{"id":"f0_er","name":"Итна помош (Ургентен центар)","kind":"emergency","side":"top","x":740,"w":220,"hours":{"always":true}},{"id":"f0_stairs","name":"Скали","kind":"stairs","vgroup":"A","side":"bottom","x":40,"w":80},{"id":"f0_lift","name":"Лифт","kind":"elevator","vgroup":"A","side":"bottom","x":130,"w":70},{"id":"f0_cafe","name":"Кафетерија","kind":"other","side":"bottom","x":210,"w":140,"hours":{"days":[1,2,3,4,5,6,7],"open":"07:00","close":"19:00"}},{"id":"f0_pharm","name":"Аптека","kind":"other","side":"bottom","x":360,"w":120,"hours":{"days":[1,2,3,4,5,6],"open":"07:00","close":"20:00"}},{"id":"f0_rtg","name":"Рендген","kind":"clinic","side":"bottom","x":490,"w":180,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f0_wait","name":"Чекална","kind":"waiting","side":"bottom","x":680,"w":120},{"id":"f0_store","name":"Магацин","kind":"staff","side":"bottom","x":870,"w":90}]},{"level":1,"name":"Прв кат","rooms":[{"id":"f1_amb101","name":"Амбуланта 101 — Интерна медицина","kind":"clinic","side":"top","x":40,"w":200,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f1_amb102","name":"Амбуланта 102 — Кардиологија","kind":"clinic","side":"top","x":250,"w":200,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f1_ekg","name":"ЕКГ кабинет 103","kind":"clinic","side":"top","x":460,"w":140,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"13:00"}},{"id":"f1_wc","name":"WC","kind":"wc","side":"top","x":610,"w":60},{"id":"f1_amb104","name":"Амбуланта 104 — Ендокринологија","kind":"clinic","side":"top","x":680,"w":280,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f1_stairs","name":"Скали","kind":"stairs","vgroup":"A","side":"bottom","x":40,"w":80},{"id":"f1_lift","name":"Лифт","kind":"elevator","vgroup":"A","side":"bottom","x":130,"w":70},{"id":"f1_wait","name":"Чекална","kind":"waiting","side":"bottom","x":210,"w":200},{"id":"f1_s5","name":"Шалтер 5 — Закажување контроли","kind":"counter","side":"bottom","x":420,"w":140,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00","break":["10:00","10:30"]}},{"id":"f1_s6","name":"Шалтер 6 — Медицинска документација","kind":"counter","side":"bottom","x":570,"w":150,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00","break":["11:00","11:30"]}},{"id":"f1_nurse","name":"Главна сестра","kind":"staff","side":"bottom","x":730,"w":230}]},{"level":2,"name":"Втор кат","rooms":[{"id":"f2_amb201","name":"Амбуланта 201 — Хирургија","kind":"clinic","side":"top","x":40,"w":220,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f2_amb202","name":"Амбуланта 202 — Ортопедија","kind":"clinic","side":"top","x":270,"w":220,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f2_amb203","name":"Амбуланта 203 — Неврологија","kind":"clinic","side":"top","x":500,"w":220,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f2_wc","name":"WC","kind":"wc","side":"top","x":730,"w":60},{"id":"f2_comm","name":"Лекарска комисија","kind":"office","side":"top","x":800,"w":160,"hours":{"days":[2,4],"open":"09:00","close":"12:00"}},{"id":"f2_stairs","name":"Скали","kind":"stairs","vgroup":"A","side":"bottom","x":40,"w":80},{"id":"f2_lift","name":"Лифт","kind":"elevator","vgroup":"A","side":"bottom","x":130,"w":70},{"id":"f2_wait","name":"Чекална","kind":"waiting","side":"bottom","x":210,"w":250},{"id":"f2_admin","name":"Управа и архива","kind":"staff","side":"bottom","x":470,"w":490}]}],"services":[{"id":"specijalisticki-pregled","name":"Специјалистички преглед со е-упат","keywords":["упат","преглед","специјалист","интернист","кардиолог","срце","ендокрин","тироид","хирург","ортопед","коска","колено","невролог","referral","specialist","appointment","check-up","udhëzim","specialist","kontroll mjekësore","vizitë"],"needs_verification":true,"steps":[{"phase":0,"task":"Прием и регистрација","rooms":["f0_s1","f0_s2"],"documents":["Лична карта","Е-упат од матичен лекар (број или печатена копија)"],"cost":"0 ден.","minutes":15,"plan_b":"Ако Шалтер 1 е на пауза, одете на Шалтер 2 (паузите се во различно време)."},{"phase":0,"task":"Плаќање партиципација (ако не сте ослободени)","rooms":["f0_s3"],"documents":["Потврда за регистрација од шалтерот"],"cost":null,"where_to_pay":"Шалтер 3, готовина или картичка","minutes":10,"plan_b":"Ако шалтерот е затворен, прашајте на Информации каде може да се плати истиот ден."},{"phase":1,"task":"Преглед кај специјалист","rooms":["f1_amb101"],"room_by_keyword":{"кардиолог":"f1_amb102","срце":"f1_amb102","ендокрин":"f1_amb104","тироид":"f1_amb104","хирург":"f2_amb201","ортопед":"f2_amb202","коска":"f2_amb202","колено":"f2_amb202","невролог":"f2_amb203","интернист":"f1_amb101","интерна":"f1_amb101"},"ask_if_unknown":"Кај кој специјалист имате упат (на пр. кардиолог, ортопед, невролог)?","documents":["Лична карта","Е-упат","Претходни наоди, ако имате"],"cost":"0 ден.","minutes":30,"plan_b":"Термин за контрола закажете на Шалтер 5 или преку Мој термин (mojtermin.mk)."}]},{"id":"laboratorija","name":"Лабораториски анализи (вадење крв)","keywords":["крв","лаборатор","анализ","крвна слика","blood","lab","test","gjak","analiza","laborator"],"needs_verification":true,"steps":[{"phase":0,"task":"Прием и регистрација","rooms":["f0_s1","f0_s2"],"documents":["Лична карта","Е-упат за лабораторија"],"cost":"0 ден.","minutes":15,"plan_b":"Ако Шалтер 1 е на пауза, одете на Шалтер 2."},{"phase":1,"task":"Вадење крв","rooms":["f0_lab"],"documents":["Лична карта","Е-упат"],"cost":null,"where_to_pay":"Шалтер 3, ако се плаќа партиципација","minutes":20,"processing_time":"Резултатите се подигаат на Шалтер 6 (рокот проверете го на шалтерот).","plan_b":"Лабораторијата прима само наутро. Ако задоцните, дојдете следниот работен ден до 10:00.","notes":"Прашајте го вашиот лекар дали треба да дојдете на гладно."}]},{"id":"rendgen","name":"Рендген снимање","keywords":["рендген","снимање","снимка","x-ray","xray","rentgen","radiograf"],"needs_verification":true,"steps":[{"phase":0,"task":"Прием и регистрација","rooms":["f0_s1","f0_s2"],"documents":["Лична карта","Е-упат за рендген"],"cost":"0 ден.","minutes":15,"plan_b":"Ако Шалтер 1 е на пауза, одете на Шалтер 2."},{"phase":0,"task":"Плаќање партиципација (ако не сте ослободени)","rooms":["f0_s3"],"documents":["Потврда за регистрација"],"cost":null,"where_to_pay":"Шалтер 3, готовина или картичка","minutes":10,"plan_b":"Прашајте на Информации ако Шалтер 3 е затворен."},{"phase":1,"task":"Рендген снимање","rooms":["f0_rtg"],"documents":["Лична карта","Е-упат","Потврда за платена партиципација"],"cost":null,"minutes":25,"processing_time":"Наодот го добивате истиот ден или го подигате на Шалтер 6.","plan_b":"Ако има голем ред, прашајте дали може термин за друг ден."}]},{"id":"medicinska-dokumentacija","name":"Копија од медицинска документација или отпусна листа","keywords":["документац","отпусна","копија","историја на болест","наод","резултат","medical record","discharge","dokumentacion","fletëdalje"],"needs_verification":true,"steps":[{"phase":1,"task":"Барање за копија од документација","rooms":["f1_s6"],"documents":["Лична карта","За друго лице: полномошно (овластување)"],"cost":null,"minutes":15,"processing_time":"Рокот за издавање проверете го на шалтерот.","plan_b":"Ако шалтерот е затворен, прашајте на Информации во приземје."}]},{"id":"boleduvanje","name":"Специјалистички извештај за боледување","keywords":["боледување","дознака","отсуство","потврда за работа","sick leave","sick note","pushim mjekësor","raport mjekësor"],"needs_verification":true,"explain":"Дознаката за боледување ја издава вашиот матичен лекар. Болницата ви дава специјалистички извештај што го носите кај матичниот лекар.","steps":[{"phase":1,"task":"Подигање специјалистички извештај","rooms":["f1_s6"],"documents":["Лична карта","Отпусна листа или наод од прегледот"],"cost":"0 ден.","minutes":15,"processing_time":null,"plan_b":"Ако извештајот не е готов, побарајте да ви го испратат до матичниот лекар."},{"phase":2,"task":"Кај матичниот лекар: барање дознака","rooms":[],"outside":"Вашиот матичен лекар (надвор од болницата)","documents":["Лична карта","Специјалистички извештај"],"cost":"0 ден.","minutes":20,"plan_b":"Закажете термин кај матичниот лекар преку Мој термин (mojtermin.mk)."}]},{"id":"kontrola","name":"Закажување контролен преглед","keywords":["контрола","закаж","термин","follow-up","schedule","kontroll","termin"],"needs_verification":true,"steps":[{"phase":1,"task":"Закажување контрола","rooms":["f1_s5"],"documents":["Лична карта","Наод со препорака за контрола"],"cost":"0 ден.","minutes":10,"plan_b":"Термин може да се закаже и преку Мој термин (mojtermin.mk) со нов е-упат."}]}]},"mvr-skopje":{"id":"mvr-skopje","type":"administration","name":{"mk":"МВР — Шалтер сала за лични документи, Скопје","sq":"MPB — Salla e sporteleve për dokumente personale, Shkup","en":"Ministry of Interior — Personal documents hall, Skopje"},"city":"Скопје","address":"Скопје (адресата да се потврди)","coords":[41.9961,21.4318],"coords_verified":false,"last_updated":"2026-10-15","data_status":"demo","data_note":"ДЕМО податоци за распоред, шалтери, цени и работно време. Пред употреба во живо, заменете ги со потврдени податоци од МВР.","crowd_data":false,"eservice":"https://uslugi.gov.mk","access":[{"mode":"bus","text":"Градски автобус до центарот на градот (линиите проверете ги кај ЈСП Скопје), потоа пеш до главниот влез."},{"mode":"car","text":"Паркингот во близина е ограничен. Подобро дојдете со автобус или пеш."},{"mode":"walk","text":"Главниот влез е од улицата, страничниот влез со рампа е од источната страна."}],"entrances":[{"id":"e_main","name":"Главен влез","x":0,"y":280,"corridor_x":30,"step_free":false,"note":"4 скали."},{"id":"e_ramp","name":"Страничен влез со рампа","x":1000,"y":280,"corridor_x":970,"step_free":true,"note":"Рампа и звонче за помош."}],"floors":[{"level":0,"name":"Приземје","rooms":[{"id":"m0_info","name":"Информации и реден број","kind":"info","side":"top","x":40,"w":140,"hours":{"days":[1,2,3,4,5],"open":"07:30","close":"15:30"}},{"id":"m0_s1","name":"Шалтер 1 — Лична карта","kind":"counter","side":"top","x":190,"w":120,"hours":{"days":[1,2,3,4,5],"open":"07:30","close":"15:30","break":["11:00","11:30"]}},{"id":"m0_s2","name":"Шалтер 2 — Пасош","kind":"counter","side":"top","x":320,"w":120,"hours":{"days":[1,2,3,4,5],"open":"07:30","close":"15:30","break":["11:30","12:00"]}},{"id":"m0_s3","name":"Шалтер 3 — Возачка дозвола","kind":"counter","side":"top","x":450,"w":120,"hours":{"days":[1,2,3,4,5],"open":"07:30","close":"15:30","break":["11:00","11:30"]}},{"id":"m0_s4","name":"Шалтер 4 — Уплати","kind":"counter","side":"top","x":580,"w":140,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"15:00"}},{"id":"m0_wc","name":"WC","kind":"wc","side":"top","x":730,"w":60},{"id":"m0_s5","name":"Шалтер 5 — Подигање документи","kind":"counter","side":"top","x":800,"w":160,"hours":{"days":[1,2,3,4,5],"open":"07:30","close":"15:30","break":["12:00","12:30"]}},{"id":"m0_stairs","name":"Скали","kind":"stairs","vgroup":"A","side":"bottom","x":40,"w":80},{"id":"m0_lift","name":"Лифт","kind":"elevator","vgroup":"A","side":"bottom","x":130,"w":70},{"id":"m0_wait","name":"Чекална","kind":"waiting","side":"bottom","x":210,"w":380},{"id":"m0_copy","name":"Фотокопир","kind":"other","side":"bottom","x":600,"w":100},{"id":"m0_s6","name":"Шалтер 6 — Живеалиште","kind":"counter","side":"bottom","x":710,"w":250,"hours":{"days":[1,2,3,4,5],"open":"07:30","close":"15:30","break":["10:30","11:00"]}}]},{"level":1,"name":"Прв кат","rooms":[{"id":"m1_s7","name":"Шалтер 7 — Уверенија","kind":"counter","side":"top","x":40,"w":220,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"15:00"}},{"id":"m1_s8","name":"Шалтер 8 — Регистрација на возила","kind":"counter","side":"top","x":270,"w":260,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"15:00","break":["11:00","11:30"]}},{"id":"m1_wc","name":"WC","kind":"wc","side":"top","x":540,"w":60},{"id":"m1_head","name":"Раководител на шалтер сала","kind":"office","side":"top","x":610,"w":350,"hours":{"days":[1,3,5],"open":"10:00","close":"13:00"}},{"id":"m1_stairs","name":"Скали","kind":"stairs","vgroup":"A","side":"bottom","x":40,"w":80},{"id":"m1_lift","name":"Лифт","kind":"elevator","vgroup":"A","side":"bottom","x":130,"w":70},{"id":"m1_wait","name":"Чекална","kind":"waiting","side":"bottom","x":210,"w":400},{"id":"m1_archive","name":"Архива","kind":"staff","side":"bottom","x":620,"w":340}]}],"services":[{"id":"licna-karta","name":"Нова лична карта","keywords":["лична карта","лична","личната","id card","identity card","letërnjoftim","leternjoftim","karta e identitetit"],"needs_verification":true,"steps":[{"phase":0,"task":"Реден број на Информации","rooms":["m0_info"],"documents":[],"cost":"0 ден.","minutes":5,"plan_b":"Ако нема редни броеви, проверете дали може да закажете термин преку uslugi.gov.mk."},{"phase":0,"task":"Уплата на административна такса","rooms":["m0_s4"],"documents":["Лична карта (старата)"],"cost":null,"where_to_pay":"Шалтер 4 или во банка/пошта со уплатница","minutes":10,"plan_b":"Уплатата може да се направи и во банка или пошта пред да дојдете."},{"phase":1,"task":"Поднесување барање (фотографирање, потпис, отпечатоци)","rooms":["m0_s1"],"documents":["Стара лична карта (или потврда за изгубена)","Доказ за уплата"],"cost":null,"minutes":20,"processing_time":"Рокот за изработка проверете го на шалтерот.","plan_b":"Ако Шалтер 1 е на пауза, почекајте во чекалната. Пауза е 11:00–11:30."},{"phase":3,"task":"Подигање на личната карта (при следна посета)","rooms":["m0_s5"],"documents":["Потврда за поднесено барање","Стара лична карта"],"cost":"0 ден.","minutes":10,"plan_b":"Ако некој друг ја подига, потребно е полномошно."}]},{"id":"pasos","name":"Нов пасош","keywords":["пасош","патна исправа","passport","pasaport","pasaportë"],"needs_verification":true,"steps":[{"phase":0,"task":"Реден број на Информации","rooms":["m0_info"],"documents":[],"cost":"0 ден.","minutes":5,"plan_b":"Проверете дали може да закажете термин преку uslugi.gov.mk."},{"phase":0,"task":"Уплата на административна такса","rooms":["m0_s4"],"documents":["Лична карта"],"cost":null,"where_to_pay":"Шалтер 4 или во банка/пошта со уплатница","minutes":10,"plan_b":"Уплатата може да се направи и во банка или пошта."},{"phase":1,"task":"Поднесување барање за пасош","rooms":["m0_s2"],"documents":["Лична карта","Стар пасош, ако имате","Доказ за уплата"],"cost":null,"minutes":20,"processing_time":"Рокот за изработка проверете го на шалтерот.","plan_b":"Ако Шалтер 2 е на пауза (11:30–12:00), почекајте во чекалната."},{"phase":3,"task":"Подигање на пасошот (при следна посета)","rooms":["m0_s5"],"documents":["Потврда за поднесено барање","Лична карта"],"cost":"0 ден.","minutes":10,"plan_b":"За малолетни лица потребно е присуство на родител."}]},{"id":"vozacka","name":"Замена или продолжување на возачка дозвола","keywords":["возачка","дозвола за возење","driving licence","driver's license","driving license","patentë","patente"],"needs_verification":true,"steps":[{"phase":0,"task":"Реден број на Информации","rooms":["m0_info"],"documents":[],"cost":"0 ден.","minutes":5,"plan_b":"Проверете на uslugi.gov.mk дали услугата има е-закажување."},{"phase":0,"task":"Уплата на административна такса","rooms":["m0_s4"],"documents":["Лична карта"],"cost":null,"where_to_pay":"Шалтер 4 или во банка/пошта","minutes":10,"plan_b":"Уплатата може да се направи и во банка или пошта."},{"phase":1,"task":"Поднесување барање","rooms":["m0_s3"],"documents":["Лична карта","Стара возачка дозвола","Лекарско уверение, ако е потребно за вашата категорија","Доказ за уплата"],"cost":null,"minutes":20,"processing_time":"Рокот проверете го на шалтерот.","plan_b":"Пауза на Шалтер 3 е 11:00–11:30."}]},{"id":"zivealiste","name":"Пријава или промена на живеалиште","keywords":["живеалиште","адреса","престојувалиште","пријава на адреса","address","residence","vendbanim","adresë"],"needs_verification":true,"steps":[{"phase":0,"task":"Реден број на Информации","rooms":["m0_info"],"documents":[],"cost":"0 ден.","minutes":5,"plan_b":"Проверете на uslugi.gov.mk."},{"phase":1,"task":"Пријава на живеалиште","rooms":["m0_s6"],"documents":["Лична карта","Доказ за станот (имотен лист или договор за закуп)"],"cost":null,"minutes":15,"plan_b":"Пауза на Шалтер 6 е 10:30–11:00."}]},{"id":"uverenie","name":"Уверение за државјанство","keywords":["уверение","државјанство","citizenship","certificate","certifikatë","shtetësi"],"needs_verification":true,"steps":[{"phase":1,"task":"Барање уверение за државјанство","rooms":["m1_s7"],"documents":["Лична карта"],"cost":null,"where_to_pay":"Шалтер 4 во приземје","minutes":15,"processing_time":"Рокот проверете го на шалтерот.","plan_b":"Проверете дали уверението може да се добие електронски преку uslugi.gov.mk."}]},{"id":"registracija","name":"Регистрација на возило","keywords":["регистрација","возило","автомобил","кола","vehicle registration","car registration","regjistrim","automjet","veturë"],"needs_verification":true,"steps":[{"phase":1,"task":"Регистрација на возило","rooms":["m1_s8"],"documents":["Лична карта","Сообраќајна дозвола","Полиса за осигурување","Потврда за технички преглед"],"cost":null,"minutes":25,"plan_b":"Регистрацијата често може да се заврши и во станица за технички преглед."}]}]}},"pins":[{"id":"gob-8-septemvri","type":"hospital","name":{"mk":"Градска општа болница „8 Септември“","sq":"Spitali i Përgjithshëm i Qytetit „8 Shtatori“","en":"City General Hospital \"8 September\""},"city":"Скопје","coords":[41.9985,21.3925]},{"id":"zd-skopje","type":"health_center","name":{"mk":"ЈЗУ Здравствен дом Скопје","sq":"IPSh Shtëpia e Shëndetit Shkup","en":"Skopje Health Center"},"city":"Скопје","coords":[41.9975,21.4255]},{"id":"kb-bitola","type":"hospital","name":{"mk":"Клиничка болница Битола","sq":"Spitali Klinik Manastir","en":"Bitola Clinical Hospital"},"city":"Битола","coords":[41.0297,21.3292]},{"id":"kb-tetovo","type":"hospital","name":{"mk":"Клиничка болница Тетово","sq":"Spitali Klinik Tetovë","en":"Tetovo Clinical Hospital"},"city":"Тетово","coords":[42.0069,20.9715]},{"id":"ob-ohrid","type":"hospital","name":{"mk":"ЈЗУ Општа болница Охрид","sq":"Spitali i Përgjithshëm Ohër","en":"Ohrid General Hospital"},"city":"Охрид","coords":[41.1172,20.8016]},{"id":"kb-stip","type":"hospital","name":{"mk":"Клиничка болница Штип","sq":"Spitali Klinik Shtip","en":"Štip Clinical Hospital"},"city":"Штип","coords":[41.74,22.193]},{"id":"mvr-tetovo","type":"administration","name":{"mk":"МВР — Шалтер сала Тетово","sq":"MPB — Salla e sporteleve Tetovë","en":"Ministry of Interior — Tetovo service hall"},"city":"Тетово","coords":[42.01,20.97]}]};</script>
 <script type="module">
 // ----- util.js -----
@@ -300,14 +803,46 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 
 // ----- i18n.js -----
 // Текстови на интерфејсот (македонски, албански, англиски).
+// Почетната страница (l…) и апликацијата делат ист речник.
 const T = {
   mk: {
-    search: "Барај", searchPh: "Барај болница, институција или град", access: "Пристапност",
+    // ---- документ и почетна страница ----
+    docTitle: "Патоказ — најди го вистинскиот шалтер, од дома до врата",
+    appTitle: "Патоказ — апликација",
+    skip: "Прескокни до содржината", home: "Почетна", backHome: "Назад на почетната страница",
+    themeToggle: "Промени ја темата (светла / темна)",
+    navHow: "Како работи", navWhy: "Предности", navVoice: "Глас", start: "Започни",
+    heroEyebrow: "Болници и институции во Македонија",
+    heroTitle: "Најди го вистинскиот шалтер — од дома до врата.",
+    heroLead: "Кажи или напиши што ти треба. Патоказ ти покажува каде да одиш, на кој кат и што да понесеш.",
+    heroNote: "Без регистрација · македонски, албански, англиски",
+    howTitle: "Како работи",
+    how1t: "Избери место", how1: "Најди ја болницата или институцијата на мапата.",
+    how2t: "Кажи што ти треба", how2: "Напиши или изговори го со свои зборови.",
+    how3t: "Следи ги чекорите", how3: "Добиваш пат до зградата, катот и шалтерот.",
+    whyTitle: "Зошто Патоказ",
+    why1t: "Од влезот до шалтерот", why1: "Патот го цртаме и внатре во зградата, кат по кат.",
+    why2t: "Пристапно за сите", why2: "Рута без скали, поголем текст и едноставен приказ за постари лица.",
+    why3t: "Итно пред сè", why3: "Ако опишеш итна состојба, веднаш ги добиваш 194 и 112.",
+    why4t: "На твој јазик", why4: "Македонски, албански или англиски. Пишувај или зборувај.",
+    voiceTitle: "Зборувај наместо да пишуваш",
+    voiceLead: "Притисни го микрофонот и кажи што ти треба. Патоказ ги чита чекорите на глас, еден по еден.",
+    voiceEx1: "„Имам упат за кардиолог“", voiceEx2: "„Зголеми ја мапата“", voiceEx3: "„Прочитај ги чекорите“",
+    demoHeard: "Слушнав", demoQ: "Треба да извадам крв",
+    demoA: "Чекор 1: Лабораторија, приземје. Понесете упат и здравствена книшка.",
+    demoBtn: "Чуј пример", demoStop: "Стоп", demoNoTts: "Овој прелистувач не може да чита на глас.",
+    hvStep1: "Шалтер за прием", hvStep1s: "Приземје · ~5 мин", hvStep2: "Лабораторија", hvStep2s: "Кат 1 · со лифт",
+    finalTitle: "Подготвени? Патот почнува тука.",
+    footNote: "Податоците во апликацијата се демо. Пред да тргнете, проверете кај институцијата.",
+    footSos: "Итно: 194 · 112",
+
+    // ---- апликација ----
+    search: "Барај", searchPh: "Барај болница, институција или град", access: "Пристапност", settings: "Поставки",
     stepFree: "Рута без скали (лифт и рампи)", largeText: "Поголем текст", senior: "Едноставен приказ за постари лица",
     sos: "Итно? Јави се", title: "Најди го вистинскиот шалтер, од дома до врата",
     catAll: "Сите", catHospital: "Болници", catHealth: "Здравствени домови", catAdmin: "Државни институции",
     back: "← Сите места", askLabel: "Што треба да завршите?", askPh: "На пр. имам упат за кардиолог и треба да извадам крв",
-    myLoc: "Мојата локација", locHint: "или кликнете на мапата", locSet: "Локацијата е поставена", locFail: "Не може да се земе локацијата. Кликнете на мапата.",
+    myLoc: "Мојата локација", locHint: "или кликнете на мапата", locSet: "Локацијата е поставена ✓", locFail: "Не може да се земе локацијата. Кликнете на мапата.",
     go: "Најди пат", tabMap: "Мапа", tabIn: "Внатре во зградата", roomPh: "Барај соба или шалтер",
     indoor: "Внатрешен план", soon: "Планот наскоро", demo: "Демо податоци", updated: "Ажурирано",
     services: "Услуги", openIndoor: "Види внатре", thinking: "Патоказ ја подготвува рутата…",
@@ -316,20 +851,86 @@ const T = {
     noEstimate: "без проценка", howToGet: "До зградата", entrance: "влез", directions: "Насоки во Google Maps",
     floor: "Кат", ground: "Приземје", docs: "Понесете", cost: "Цена", pay: "Плаќање", processing: "Рок",
     planB: "План Б", verify: "Да се провери", openNow: "Отворено сега", closedNow: "Затворено / пауза", noHours: "Нема работно време",
-    stepFreeOk: "Без скали", srcClaude: "Одговор од Claude", srcLocal: "Локален режим (без AI)", srcSafety: "Безбедносна проверка",
-    copy: "Копирај ја листата", copied: "Копирано", error: "Нешто тргна наопаку. Обидете се повторно.",
+    stepFreeOk: "Без скали", srcClaude: "Одговор од Claude", srcLocal: "Брз одговор без AI (локален режим)", srcSafety: "Безбедносна проверка",
+    copy: "Копирај ја листата", copied: "Копирано ✓", error: "Не успеавме да ја подготвиме рутата. Проверете ја интернет врската и обидете се повторно.",
+    retry: "Обиди се пак",
     you: "Вие сте тука", hours: "Работно време", lift: "Лифт до кат", stairs: "Скали до кат", walk: "пеш", bus: "автобус", car: "автомобил",
     examples: ["Имам упат за кардиолог", "Треба да извадам крв и да закажам контрола", "Ми треба отпусна листа"],
     examplesAdmin: ["Сакам нова лична карта", "Треба да ја продолжам возачката", "Пријава на нова адреса"],
     min: "мин", placesCount: (n) => `${n} места`, noResults: "Нема резултати.",
+    noResultsFor: (q) => `Нема места за „${q}“. Пробај друг збор или избери „Сите“.`, clear: "Исчисти",
+    emptyResult: "Напиши или кажи што ти треба. Ќе добиеш чекори, цени и пат до шалтерот.",
+    places: "Места", inside: "Внатре",
+    mapExpand: "Зголеми ја мапата", mapCollapse: "Намали ја мапата", fullscreen: "Цел екран", exitFull: "Излези од цел екран",
+    mapFail: "Мапата не може да се вчита. Проверете ја интернет врската. Другите делови работат.",
+
+    // ---- глас ----
+    voiceGroup: "Глас", themeGroup: "Тема", themeAuto: "Автоматски", themeLight: "Светла", themeDark: "Темна",
+    voiceOn: "Читај ги одговорите на глас", voiceRate: "Брзина на читање", voiceName: "Глас", voiceTest: "Пробај",
+    voiceTestText: "Здраво! Јас сум Патоказ. Ќе ти ги читам чекорите, еден по еден.",
+    voiceFallback: (v) => `На овој уред нема македонски глас. Користиме „${v}“ (сличен јазик), па изговорот може да не е совршен.`,
+    voiceNone: "На овој уред нема македонски глас за читање. Најдобро работи во Microsoft Edge, кој има македонски глас. Може и да префрлите на англиски.",
+    switchEn: "Префрли на англиски",
+    voiceNoTts: "Овој прелистувач не може да чита на глас.",
+    voiceAuto: "Автоматски",
+    mic: "Зборувај", micStop: "Престани", listening: "Слушам… зборувајте", heard: "Слушнав",
+    send: "Испрати", again: "Повторно", close: "Затвори",
+    micDenied: "Микрофонот е блокиран. Дозволете го во прелистувачот (иконата до адресата) и обидете се пак.",
+    micNoSpeech: "Не слушнав ништо. Притиснете го микрофонот и зборувајте.",
+    micUnsupported: "Овој прелистувач не препознава говор. Пробајте Chrome или Edge, или напишете го текстот.",
+    micNetwork: "За препознавање говор треба интернет. Проверете ја врската.",
+    micNoDevice: "Не најдов микрофон. Приклучете микрофон и обидете се пак.",
+    micLangFallback: "Македонско препознавање не е достапно тука, па користам сличен јазик. Проверете го текстот.",
+    micError: "Говорот не успеа. Обидете се повторно или напишете.",
+    checkAndSend: "Проверете го текстот и притиснете „Испрати“.",
+    searching: "Барам места за",
+    placeLabel: "Место",
+    pickFirst: "Прво изберете место од листата, па кажете што ви треба.",
+    voiceHint: "Пример: „Имам упат за кардиолог“ или „Зголеми ја мапата“",
+    read: "Прочитај на глас", pause: "Пауза", resume: "Продолжи", stopRead: "Стоп", next: "Следен", prev: "Претходен",
+    stepWord: "Чекор", noPlanToRead: "Нема чекори за читање. Прво кажете што ви треба.",
+    did: {
+      mapExpand: "Ја зголемив мапата.", mapCollapse: "Ја намалив мапата.", full: "Мапата е на цел екран.",
+      stop: "Запрев.", home: "Почетна страница.", list: "Ги прикажувам сите места.", inside: "Внатрешен план.",
+      map: "Мапа.", locate: "Ја барам вашата локација.", floor: (n) => `Кат ${n}.`,
+    },
   },
   sq: {
-    search: "Kërko", searchPh: "Kërko spital, institucion ose qytet", access: "Qasshmëria",
+    docTitle: "Patokaz — gjeni sportelin e duhur, nga shtëpia deri te dera",
+    appTitle: "Patokaz — aplikacioni",
+    skip: "Kalo te përmbajtja", home: "Fillimi", backHome: "Kthehu në faqen e parë",
+    themeToggle: "Ndrysho temën (e çelët / e errët)",
+    navHow: "Si funksionon", navWhy: "Përparësitë", navVoice: "Zëri", start: "Fillo",
+    heroEyebrow: "Spitale dhe institucione në Maqedoni",
+    heroTitle: "Gjeni sportelin e duhur — nga shtëpia deri te dera.",
+    heroLead: "Thoni ose shkruani çfarë ju duhet. Patokaz ju tregon ku të shkoni, në cilin kat dhe çfarë të merrni me vete.",
+    heroNote: "Pa regjistrim · maqedonisht, shqip, anglisht",
+    howTitle: "Si funksionon",
+    how1t: "Zgjidhni vendin", how1: "Gjeni spitalin ose institucionin në hartë.",
+    how2t: "Thoni çfarë ju duhet", how2: "Shkruajeni ose thuajeni me fjalët tuaja.",
+    how3t: "Ndiqni hapat", how3: "Merrni rrugën deri te ndërtesa, kati dhe sporteli.",
+    whyTitle: "Pse Patokaz",
+    why1t: "Nga hyrja deri te sporteli", why1: "Rrugën e vizatojmë edhe brenda ndërtesës, kat pas kati.",
+    why2t: "I qasshëm për të gjithë", why2: "Rrugë pa shkallë, tekst më i madh dhe pamje e thjeshtë për të moshuarit.",
+    why3t: "Urgjenca para së gjithash", why3: "Nëse përshkruani një gjendje urgjente, menjëherë merrni 194 dhe 112.",
+    why4t: "Në gjuhën tuaj", why4: "Maqedonisht, shqip ose anglisht. Shkruani ose flisni.",
+    voiceTitle: "Flisni në vend që të shkruani",
+    voiceLead: "Shtypni mikrofonin dhe thoni çfarë ju duhet. Patokaz i lexon hapat me zë, një nga një.",
+    voiceEx1: "„Kam udhëzim për kardiolog“", voiceEx2: "„Zmadho hartën“", voiceEx3: "„Lexo hapat“",
+    demoHeard: "Dëgjova", demoQ: "Duhet të jap gjak",
+    demoA: "Hapi 1: Laboratori, përdhesa. Merrni udhëzimin dhe librezën shëndetësore.",
+    demoBtn: "Dëgjo shembullin", demoStop: "Ndalo", demoNoTts: "Ky shfletues nuk mund të lexojë me zë.",
+    hvStep1: "Sporteli i pranimit", hvStep1s: "Përdhesa · ~5 min", hvStep2: "Laboratori", hvStep2s: "Kati 1 · me ashensor",
+    finalTitle: "Gati? Rruga fillon këtu.",
+    footNote: "Të dhënat në aplikacion janë demo. Para se të niseni, verifikoni te institucioni.",
+    footSos: "Urgjencë: 194 · 112",
+
+    search: "Kërko", searchPh: "Kërko spital, institucion ose qytet", access: "Qasshmëria", settings: "Cilësimet",
     stepFree: "Rrugë pa shkallë (ashensor dhe rampa)", largeText: "Tekst më i madh", senior: "Pamje e thjeshtë për të moshuarit",
     sos: "Urgjencë? Telefononi", title: "Gjeni sportelin e duhur, nga shtëpia deri te dera",
     catAll: "Të gjitha", catHospital: "Spitale", catHealth: "Shtëpi të shëndetit", catAdmin: "Institucione shtetërore",
     back: "← Të gjitha vendet", askLabel: "Çfarë duhet të kryeni?", askPh: "P.sh. kam udhëzim për kardiolog dhe duhet të jap gjak",
-    myLoc: "Vendndodhja ime", locHint: "ose klikoni në hartë", locSet: "Vendndodhja u caktua", locFail: "Vendndodhja nuk u gjet. Klikoni në hartë.",
+    myLoc: "Vendndodhja ime", locHint: "ose klikoni në hartë", locSet: "Vendndodhja u caktua ✓", locFail: "Vendndodhja nuk u gjet. Klikoni në hartë.",
     go: "Gjej rrugën", tabMap: "Harta", tabIn: "Brenda ndërtesës", roomPh: "Kërko dhomë ose sportel",
     indoor: "Plani i brendshëm", soon: "Plani së shpejti", demo: "Të dhëna demo", updated: "Përditësuar",
     services: "Shërbime", openIndoor: "Shiko brenda", thinking: "Patokaz po përgatit rrugën…",
@@ -338,20 +939,85 @@ const T = {
     noEstimate: "pa vlerësim", howToGet: "Deri te ndërtesa", entrance: "hyrja", directions: "Udhëzime në Google Maps",
     floor: "Kati", ground: "Përdhesa", docs: "Merrni me vete", cost: "Çmimi", pay: "Pagesa", processing: "Afati",
     planB: "Plani B", verify: "Duhet verifikuar", openNow: "Hapur tani", closedNow: "Mbyllur / pushim", noHours: "Pa orar pune",
-    stepFreeOk: "Pa shkallë", srcClaude: "Përgjigje nga Claude", srcLocal: "Modalitet lokal (pa AI)", srcSafety: "Kontroll sigurie",
-    copy: "Kopjo listën", copied: "U kopjua", error: "Diçka shkoi keq. Provoni përsëri.",
+    stepFreeOk: "Pa shkallë", srcClaude: "Përgjigje nga Claude", srcLocal: "Përgjigje e shpejtë pa AI (modalitet lokal)", srcSafety: "Kontroll sigurie",
+    copy: "Kopjo listën", copied: "U kopjua ✓", error: "Nuk arritëm ta përgatisim rrugën. Kontrolloni internetin dhe provoni përsëri.",
+    retry: "Provo përsëri",
     you: "Ju jeni këtu", hours: "Orari", lift: "Ashensor deri në katin", stairs: "Shkallë deri në katin", walk: "në këmbë", bus: "autobus", car: "makinë",
     examples: ["Kam udhëzim për kardiolog", "Duhet të jap gjak dhe të caktoj kontroll", "Më duhet fletëdalja"],
     examplesAdmin: ["Dua letërnjoftim të ri", "Duhet të vazhdoj patentën", "Regjistrim i adresës së re"],
     min: "min", placesCount: (n) => `${n} vende`, noResults: "Nuk ka rezultate.",
+    noResultsFor: (q) => `Nuk ka vende për „${q}“. Provoni një fjalë tjetër ose zgjidhni „Të gjitha“.`, clear: "Pastro",
+    emptyResult: "Shkruani ose thoni çfarë ju duhet. Do të merrni hapat, çmimet dhe rrugën deri te sporteli.",
+    places: "Vendet", inside: "Brenda",
+    mapExpand: "Zmadho hartën", mapCollapse: "Zvogëlo hartën", fullscreen: "Ekran i plotë", exitFull: "Dil nga ekrani i plotë",
+    mapFail: "Harta nuk mund të ngarkohet. Kontrolloni internetin. Pjesët e tjera funksionojnë.",
+
+    voiceGroup: "Zëri", themeGroup: "Tema", themeAuto: "Automatike", themeLight: "E çelët", themeDark: "E errët",
+    voiceOn: "Lexo përgjigjet me zë", voiceRate: "Shpejtësia e leximit", voiceName: "Zëri", voiceTest: "Provo",
+    voiceTestText: "Përshëndetje! Unë jam Patokaz. Do t'jua lexoj hapat, një nga një.",
+    voiceFallback: (v) => `Në këtë pajisje nuk ka zë shqip. Përdorim „${v}“, prandaj shqiptimi mund të mos jetë i përsosur.`,
+    voiceNone: "Në këtë pajisje nuk ka zë shqip për lexim. Funksionon më mirë në Microsoft Edge, që ka zë shqip. Mund të kaloni edhe në anglisht.",
+    switchEn: "Kalo në anglisht",
+    voiceNoTts: "Ky shfletues nuk mund të lexojë me zë.",
+    voiceAuto: "Automatik",
+    mic: "Fol", micStop: "Ndalo", listening: "Po dëgjoj… flisni", heard: "Dëgjova",
+    send: "Dërgo", again: "Përsëri", close: "Mbyll",
+    micDenied: "Mikrofoni është i bllokuar. Lejojeni në shfletues (ikona pranë adresës) dhe provoni përsëri.",
+    micNoSpeech: "Nuk dëgjova asgjë. Shtypni mikrofonin dhe flisni.",
+    micUnsupported: "Ky shfletues nuk e njeh të folurën. Provoni Chrome ose Edge, ose shkruajeni tekstin.",
+    micNetwork: "Për njohjen e të folurës duhet internet. Kontrolloni lidhjen.",
+    micNoDevice: "Nuk gjeta mikrofon. Lidhni një mikrofon dhe provoni përsëri.",
+    micLangFallback: "Njohja në këtë gjuhë nuk është e disponueshme, përdor një gjuhë tjetër. Kontrolloni tekstin.",
+    micError: "E folura nuk funksionoi. Provoni përsëri ose shkruani.",
+    checkAndSend: "Kontrolloni tekstin dhe shtypni „Dërgo“.",
+    searching: "Po kërkoj vende për",
+    placeLabel: "Vendi",
+    pickFirst: "Së pari zgjidhni një vend nga lista, pastaj thoni çfarë ju duhet.",
+    voiceHint: "Shembull: „Kam udhëzim për kardiolog“ ose „Zmadho hartën“",
+    read: "Lexo me zë", pause: "Pauzë", resume: "Vazhdo", stopRead: "Ndalo", next: "Tjetri", prev: "I mëparshmi",
+    stepWord: "Hapi", noPlanToRead: "Nuk ka hapa për të lexuar. Së pari thoni çfarë ju duhet.",
+    did: {
+      mapExpand: "E zmadhova hartën.", mapCollapse: "E zvogëlova hartën.", full: "Harta është në ekran të plotë.",
+      stop: "U ndala.", home: "Faqja e parë.", list: "Po i tregoj të gjitha vendet.", inside: "Plani i brendshëm.",
+      map: "Harta.", locate: "Po kërkoj vendndodhjen tuaj.", floor: (n) => `Kati ${n}.`,
+    },
   },
   en: {
-    search: "Search", searchPh: "Search a hospital, institution or city", access: "Accessibility",
+    docTitle: "Patokaz — find the right counter, from your door to theirs",
+    appTitle: "Patokaz — app",
+    skip: "Skip to content", home: "Home", backHome: "Back to the home page",
+    themeToggle: "Switch theme (light / dark)",
+    navHow: "How it works", navWhy: "Why Patokaz", navVoice: "Voice", start: "Get started",
+    heroEyebrow: "Hospitals and public offices in North Macedonia",
+    heroTitle: "Find the right counter — from your door to theirs.",
+    heroLead: "Say or type what you need. Patokaz shows you where to go, which floor, and what to bring.",
+    heroNote: "No sign-up · Macedonian, Albanian, English",
+    howTitle: "How it works",
+    how1t: "Pick a place", how1: "Find the hospital or office on the map.",
+    how2t: "Say what you need", how2: "Type it or say it in your own words.",
+    how3t: "Follow the steps", how3: "Get the way to the building, the floor and the counter.",
+    whyTitle: "Why Patokaz",
+    why1t: "From the entrance to the counter", why1: "We draw the route inside the building too, floor by floor.",
+    why2t: "Accessible to everyone", why2: "Step-free routes, larger text and a simple view for older people.",
+    why3t: "Emergencies first", why3: "Describe an emergency and you get 194 and 112 straight away.",
+    why4t: "In your language", why4: "Macedonian, Albanian or English. Type or talk.",
+    voiceTitle: "Talk instead of typing",
+    voiceLead: "Press the microphone and say what you need. Patokaz reads the steps out loud, one at a time.",
+    voiceEx1: "“I have a referral to a cardiologist”", voiceEx2: "“Make the map bigger”", voiceEx3: "“Read the steps”",
+    demoHeard: "I heard", demoQ: "I need a blood test",
+    demoA: "Step 1: Laboratory, ground floor. Bring your referral and health card.",
+    demoBtn: "Hear an example", demoStop: "Stop", demoNoTts: "This browser can't read aloud.",
+    hvStep1: "Reception desk", hvStep1s: "Ground floor · ~5 min", hvStep2: "Laboratory", hvStep2s: "Floor 1 · by lift",
+    finalTitle: "Ready? Your route starts here.",
+    footNote: "The data in the app is demo data. Check with the institution before you go.",
+    footSos: "Emergency: 194 · 112",
+
+    search: "Search", searchPh: "Search a hospital, institution or city", access: "Accessibility", settings: "Settings",
     stepFree: "Step-free route (lifts and ramps)", largeText: "Larger text", senior: "Simple view for older people",
     sos: "Emergency? Call", title: "Find the right counter, from your door to theirs",
     catAll: "All", catHospital: "Hospitals", catHealth: "Health centres", catAdmin: "Government offices",
     back: "← All places", askLabel: "What do you need to get done?", askPh: "E.g. I have a referral to a cardiologist and need a blood test",
-    myLoc: "My location", locHint: "or click the map", locSet: "Location set", locFail: "Couldn't get your location. Click the map instead.",
+    myLoc: "My location", locHint: "or click the map", locSet: "Location set ✓", locFail: "Couldn't get your location. Click the map instead.",
     go: "Find the way", tabMap: "Map", tabIn: "Inside the building", roomPh: "Search a room or counter",
     indoor: "Indoor plan", soon: "Plan coming soon", demo: "Demo data", updated: "Updated",
     services: "Services", openIndoor: "See inside", thinking: "Patokaz is preparing your route…",
@@ -360,14 +1026,473 @@ const T = {
     noEstimate: "no estimate", howToGet: "Getting there", entrance: "entrance", directions: "Directions in Google Maps",
     floor: "Floor", ground: "Ground floor", docs: "Bring", cost: "Cost", pay: "Payment", processing: "Processing time",
     planB: "Plan B", verify: "To verify", openNow: "Open now", closedNow: "Closed / on break", noHours: "No opening hours",
-    stepFreeOk: "Step-free", srcClaude: "Answer from Claude", srcLocal: "Offline mode (no AI)", srcSafety: "Safety check",
-    copy: "Copy the checklist", copied: "Copied", error: "Something went wrong. Please try again.",
+    stepFreeOk: "Step-free", srcClaude: "Answer from Claude", srcLocal: "Quick answer without AI (offline mode)", srcSafety: "Safety check",
+    copy: "Copy the checklist", copied: "Copied ✓", error: "We couldn't prepare your route. Check your internet connection and try again.",
+    retry: "Try again",
     you: "You are here", hours: "Opening hours", lift: "Lift to floor", stairs: "Stairs to floor", walk: "on foot", bus: "bus", car: "car",
     examples: ["I have a referral to a cardiologist", "I need a blood test and a follow-up", "I need my discharge letter"],
     examplesAdmin: ["I need a new ID card", "I need to renew my driving licence", "Register a new address"],
     min: "min", placesCount: (n) => `${n} places`, noResults: "No results.",
+    noResultsFor: (q) => `No places for “${q}”. Try another word or choose “All”.`, clear: "Clear",
+    emptyResult: "Type or say what you need. You'll get the steps, the costs and the way to the counter.",
+    places: "Places", inside: "Inside",
+    mapExpand: "Make the map bigger", mapCollapse: "Make the map smaller", fullscreen: "Full screen", exitFull: "Exit full screen",
+    mapFail: "The map couldn't load. Check your internet connection. Everything else still works.",
+
+    voiceGroup: "Voice", themeGroup: "Theme", themeAuto: "Automatic", themeLight: "Light", themeDark: "Dark",
+    voiceOn: "Read answers out loud", voiceRate: "Reading speed", voiceName: "Voice", voiceTest: "Try it",
+    voiceTestText: "Hello! I'm Patokaz. I'll read the steps to you, one at a time.",
+    voiceFallback: (v) => `There's no matching voice on this device. Using “${v}”, so the pronunciation may not be perfect.`,
+    voiceNone: "There's no voice for this language on this device. Pick another voice or change the language.",
+    switchEn: "Switch to English",
+    voiceNoTts: "This browser can't read aloud.",
+    voiceAuto: "Automatic",
+    mic: "Talk", micStop: "Stop", listening: "Listening… go ahead", heard: "I heard",
+    send: "Send", again: "Again", close: "Close",
+    micDenied: "The microphone is blocked. Allow it in your browser (the icon next to the address) and try again.",
+    micNoSpeech: "I didn't hear anything. Press the microphone and speak.",
+    micUnsupported: "This browser can't recognise speech. Try Chrome or Edge, or type instead.",
+    micNetwork: "Speech recognition needs the internet. Check your connection.",
+    micNoDevice: "No microphone found. Connect one and try again.",
+    micLangFallback: "Recognition in this language isn't available here, so I'm using a similar one. Please check the text.",
+    micError: "Speech didn't work. Try again or type instead.",
+    checkAndSend: "Check the text and press “Send”.",
+    searching: "Searching places for",
+    placeLabel: "Place",
+    pickFirst: "First pick a place from the list, then say what you need.",
+    voiceHint: "For example: “I have a referral to a cardiologist” or “Make the map bigger”",
+    read: "Read aloud", pause: "Pause", resume: "Resume", stopRead: "Stop", next: "Next", prev: "Previous",
+    stepWord: "Step", noPlanToRead: "There are no steps to read yet. First say what you need.",
+    did: {
+      mapExpand: "Map enlarged.", mapCollapse: "Map made smaller.", full: "The map is full screen.",
+      stop: "Stopped.", home: "Home page.", list: "Showing all places.", inside: "Indoor plan.",
+      map: "Map.", locate: "Looking for your location.", floor: (n) => `Floor ${n}.`,
+    },
   },
 };
+
+// ----- voice.js -----
+// Глас: говор во текст (SpeechRecognition) и текст во говор (SpeechSynthesis), Web Speech API.
+// Без надворешни библиотеки. Имињата се со префикс „voice“, бидејќи patokaz.html ги спојува сите модули во еден.
+
+const VoiceRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+const voiceSupport = {
+  stt: !!VoiceRec,
+  tts: typeof window.speechSynthesis !== "undefined" && typeof window.SpeechSynthesisUtterance !== "undefined",
+};
+
+const VOICE_LOCALE = { mk: "mk-MK", sq: "sq-AL", en: "en-GB" };
+// Резерва за читање ако на уредот нема глас за јазикот: блиски јазици со кирилица за македонски.
+const VOICE_TTS_FALLBACK = { mk: ["bg", "sr", "hr", "bs", "sl", "ru", "uk"], sq: [], en: [] };
+// Резерва за препознавање ако прелистувачот не го поддржува јазикот.
+const VOICE_STT_FALLBACK = { mk: ["bg-BG", "sr-RS"], sq: [], en: ["en-US"] };
+
+let voiceList = [];
+const voiceLang = (v) => (v.lang || "").toLowerCase().replace("_", "-");
+const voiceBest = (list) => list.find((v) => /natural|neural|online|premium|enhanced/i.test(v.name)) || list.find((v) => v.default) || list[0];
+
+function voiceLoad() {
+  voiceList = voiceSupport.tts ? window.speechSynthesis.getVoices() : [];
+  return voiceList;
+}
+
+// Гласовите се вчитуваат асинхроно (Chrome/Edge): повикај cb кога ќе стигнат.
+function onVoicesChanged(cb) {
+  if (!voiceSupport.tts) return;
+  voiceLoad();
+  window.speechSynthesis.addEventListener("voiceschanged", () => { voiceLoad(); cb(); });
+}
+
+// Гласови за изборникот: точниот јазик, па блиските јазици.
+function voicesFor(lang) {
+  const all = voiceList.length ? voiceList : voiceLoad();
+  const exact = all.filter((v) => voiceLang(v).startsWith(lang));
+  const fallback = (VOICE_TTS_FALLBACK[lang] || []).flatMap((code) => all.filter((v) => voiceLang(v).startsWith(code)));
+  return { exact, fallback, all };
+}
+
+// Кој глас ќе се користи: избраниот, ако го нема — најдобриот за јазикот, ако го нема — резервен јазик.
+// kind: "exact" | "chosen" | "fallback" | "none"
+function chooseVoice(lang, name = "") {
+  const { exact, fallback, all } = voicesFor(lang);
+  if (name) {
+    const v = all.find((x) => x.name === name);
+    if (v) return { voice: v, kind: voiceLang(v).startsWith(lang) ? "exact" : "chosen" };
+  }
+  if (exact.length) return { voice: voiceBest(exact), kind: "exact" };
+  if (fallback.length) return { voice: voiceBest(fallback), kind: "fallback" };
+  return { voice: null, kind: "none" };
+}
+
+// Долг текст се дели на реченици: Chrome понекогаш прекинува реченица подолга од ~15 секунди.
+function voiceSplit(text) {
+  const parts = String(text).replace(/\s+/g, " ").match(/[^.!?;:]+[.!?;:]*/g) || [];
+  const out = [];
+  for (const p of parts) {
+    const s = p.trim();
+    if (!s) continue;
+    if (s.length <= 220) { out.push(s); continue; }
+    let buf = "";
+    for (const w of s.split(" ")) {
+      if ((buf + " " + w).length > 200) { out.push(buf); buf = w; } else buf = buf ? buf + " " + w : w;
+    }
+    if (buf) out.push(buf);
+  }
+  return out;
+}
+
+let voiceToken = 0;
+
+// Чита текст на глас. onend се вика само ако читањето заврши само од себе (не при stopSpeaking).
+function speak(text, { lang = "mk", rate = 1, voiceName = "", onend } = {}) {
+  if (!voiceSupport.tts || !text) { onend?.(); return false; }
+  const synth = window.speechSynthesis;
+  synth.cancel();
+  const token = ++voiceToken;
+  const { voice } = chooseVoice(lang, voiceName);
+  const parts = voiceSplit(text);
+  let i = 0;
+  const next = () => {
+    if (token !== voiceToken) return;
+    if (i >= parts.length) { onend?.(); return; }
+    const u = new SpeechSynthesisUtterance(parts[i++]);
+    if (voice) { u.voice = voice; u.lang = voice.lang; } else u.lang = VOICE_LOCALE[lang] || lang;
+    u.rate = rate;
+    u.onend = next;
+    u.onerror = (e) => { if (e.error !== "interrupted" && e.error !== "canceled") next(); };
+    synth.speak(u);
+  };
+  next();
+  return true;
+}
+
+function stopSpeaking() {
+  voiceToken++;
+  if (voiceSupport.tts) window.speechSynthesis.cancel();
+}
+
+const VOICE_ERRORS = {
+  "not-allowed": "denied", "service-not-allowed": "denied", "audio-capture": "no-device",
+  "no-speech": "no-speech", network: "network", aborted: null,
+};
+
+// Слуша еден исказ. Враќа { stop, abort } или null ако прелистувачот не поддржува говор.
+// onresult(text, { fallback }) · onerror(code): denied | no-device | no-speech | network | unsupported | error
+function listen({ lang = "mk", onstart, oninterim, onresult, onerror, onend } = {}) {
+  if (!VoiceRec) { onerror?.("unsupported"); onend?.(); return null; }
+  const locales = [VOICE_LOCALE[lang] || lang, ...(VOICE_STT_FALLBACK[lang] || [])];
+  let idx = 0, rec = null, finalText = "", lastText = "", error = null, retry = false, stopped = false;
+
+  const start = () => {
+    finalText = ""; lastText = ""; error = null;
+    rec = new VoiceRec();
+    rec.lang = locales[idx];
+    rec.interimResults = true;
+    rec.continuous = false;
+    rec.maxAlternatives = 1;
+    rec.onstart = () => onstart?.({ fallback: idx > 0 });
+    rec.onresult = (e) => {
+      let fin = "", interim = "";
+      for (const r of e.results) { if (r.isFinal) fin += r[0].transcript; else interim += r[0].transcript; }
+      finalText = fin.trim();
+      lastText = (fin + interim).trim();
+      oninterim?.(lastText);
+    };
+    rec.onerror = (e) => {
+      if ((e.error === "language-not-supported" || e.error === "bad-grammar") && idx < locales.length - 1) { idx++; retry = true; return; }
+      error = e.error in VOICE_ERRORS ? VOICE_ERRORS[e.error] : "error";
+    };
+    rec.onend = () => {
+      if (retry) { retry = false; start(); return; }
+      const text = finalText || lastText;
+      if (text) onresult?.(text, { fallback: idx > 0 });
+      else if (error) onerror?.(error);
+      else if (!stopped) onerror?.("no-speech");
+      onend?.();
+    };
+    try { rec.start(); } catch { onerror?.("error"); onend?.(); }
+  };
+  start();
+  return {
+    stop() { stopped = true; try { rec?.stop(); } catch {} },
+    abort() { stopped = true; try { rec?.abort(); } catch {} },
+  };
+}
+
+// ----- site.js -----
+// Веб-страницата: почетна страница ↔ апликација (рута /app), јазик, тема,
+// мрзливо вчитување на Leaflet (само кога ќе се отвори апликацијата) и анимации на почетната.
+
+
+const siteHtml = document.documentElement;
+const siteStore = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem("patokaz:" + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("patokaz:" + k, JSON.stringify(v)); } catch {} },
+};
+
+// Со сервер: вистинска рута /app. Без сервер (patokaz.html, file://): #app.
+const siteUsePaths = location.protocol.startsWith("http") && !window.PATOKAZ_DATA;
+const siteBase = () => location.pathname.replace(/app\/?$/, "").replace(/[^/]*$/, "");
+const isAppRoute = () => location.hash === "#app" || (siteUsePaths && /\/app\/?$/.test(location.pathname));
+
+// ---------- јазик ----------
+let siteLang = siteStore.get("lang", "mk");
+if (!T[siteLang]) siteLang = "mk";
+const siteLangCbs = [];
+const getLang = () => siteLang;
+function onLangChange(cb) { siteLangCbs.push(cb); }
+function setLang(l) {
+  if (!T[l] || l === siteLang) return;
+  siteLang = l; siteStore.set("lang", l);
+  applyI18n();
+  siteLangCbs.forEach((cb) => cb(l));
+}
+function applyI18n() {
+  const tr = T[siteLang];
+  siteHtml.lang = siteLang;
+  document.querySelectorAll("[data-i18n]").forEach((el) => { const v = tr[el.dataset.i18n]; if (typeof v === "string") el.textContent = v; });
+  document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = tr[el.dataset.i18nPh]; });
+  document.querySelectorAll("[data-i18n-aria]").forEach((el) => { el.setAttribute("aria-label", tr[el.dataset.i18nAria]); });
+  document.querySelectorAll("[data-i18n-title]").forEach((el) => { el.title = tr[el.dataset.i18nTitle]; });
+  document.querySelectorAll("select.js-lang").forEach((s) => { s.value = siteLang; });
+  document.title = isAppRoute() ? tr.appTitle : tr.docTitle;
+}
+document.addEventListener("change", (e) => { if (e.target.matches("select.js-lang")) setLang(e.target.value); });
+
+// ---------- тема ----------
+const siteDarkMq = matchMedia("(prefers-color-scheme: dark)");
+const getTheme = () => siteStore.get("theme", "auto");
+const isDark = () => siteHtml.dataset.theme === "dark" || (!siteHtml.dataset.theme && siteDarkMq.matches);
+function setTheme(mode) { siteStore.set("theme", mode); applyTheme(); }
+function applyTheme() {
+  const m = getTheme();
+  if (m === "light" || m === "dark") siteHtml.dataset.theme = m; else delete siteHtml.dataset.theme;
+  const dark = isDark();
+  document.querySelectorAll(".js-theme").forEach((b) => b.setAttribute("aria-pressed", String(dark)));
+  document.querySelectorAll("select.js-theme-sel").forEach((s) => { s.value = m; });
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f1218" : "#ffffff");
+}
+siteDarkMq.addEventListener("change", applyTheme);
+document.addEventListener("click", (e) => { if (e.target.closest(".js-theme")) setTheme(isDark() ? "light" : "dark"); });
+document.addEventListener("change", (e) => { if (e.target.matches("select.js-theme-sel")) setTheme(e.target.value); });
+
+// ---------- Leaflet: се вчитува само за апликацијата ----------
+let siteLeaflet = null;
+function loadLeaflet() {
+  if (window.L) return Promise.resolve(true);
+  siteLeaflet ||= new Promise((resolve) => {
+    const css = Object.assign(document.createElement("link"), {
+      rel: "stylesheet", href: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css",
+      integrity: "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=", crossOrigin: "",
+    });
+    const js = Object.assign(document.createElement("script"), {
+      src: "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js",
+      integrity: "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=", crossOrigin: "",
+    });
+    js.onload = () => resolve(!!window.L);
+    js.onerror = () => resolve(false);
+    document.head.append(css, js);
+  });
+  return siteLeaflet;
+}
+
+// ---------- рутирање ----------
+let siteAppResolve;
+// Се исполнува кога корисникот прв пат ќе ја отвори апликацијата: true ако Leaflet се вчита.
+const appReady = new Promise((r) => { siteAppResolve = r; });
+let siteAppStarted = false;
+
+function siteRoute() {
+  const app = isAppRoute();
+  siteHtml.classList.toggle("is-app", app);
+  siteHtml.classList.toggle("is-landing", !app);
+  document.getElementById("landing").hidden = app;
+  document.getElementById("appView").hidden = !app;
+  document.title = app ? T[siteLang].appTitle : T[siteLang].docTitle;
+  if (app && !siteAppStarted) { siteAppStarted = true; loadLeaflet().then(siteAppResolve); }
+  if (!app) siteDemoStop();
+  window.dispatchEvent(new CustomEvent("patokaz:view", { detail: app ? "app" : "home" }));
+}
+
+function go(view) {
+  if (view === "app") history.pushState(null, "", siteUsePaths ? siteBase() + "app" : "#app");
+  else history.pushState(null, "", siteUsePaths ? siteBase() : location.pathname + location.search);
+  siteRoute();
+  window.scrollTo(0, 0);
+  // фокус за читачи на екран и тастатура
+  const target = view === "app" ? document.getElementById("appMain") : document.getElementById("heroTitle");
+  target?.focus({ preventScroll: true });
+}
+
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-go]");
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  e.preventDefault();
+  go(a.dataset.go);
+});
+// Мапата почнува да се вчитува уште додека покажувачот е над копчето.
+document.addEventListener("pointerover", (e) => { if (e.target.closest?.('[data-go="app"]')) loadLeaflet(); });
+addEventListener("popstate", siteRoute);
+addEventListener("hashchange", siteRoute);
+
+// ---------- почетна: лента, анимации, гласовно демо ----------
+const siteNav = document.querySelector(".lnav");
+const siteOnScroll = () => siteNav?.classList.toggle("scrolled", scrollY > 8);
+addEventListener("scroll", siteOnScroll, { passive: true });
+
+if ("IntersectionObserver" in window) {
+  const io = new IntersectionObserver((entries) => entries.forEach((en) => {
+    if (en.isIntersecting) { en.target.classList.add("in"); io.unobserve(en.target); }
+  }), { rootMargin: "0px 0px -8% 0px" });
+  document.querySelectorAll(".reveal").forEach((el) => io.observe(el));
+} else document.querySelectorAll(".reveal").forEach((el) => el.classList.add("in"));
+
+const siteDemoBtn = document.getElementById("demoPlay");
+let siteDemoOn = false;
+function siteDemoStop() {
+  if (!siteDemoOn) return;
+  siteDemoOn = false; stopSpeaking(); siteDemoUi();
+}
+function siteDemoUi() {
+  const tr = T[siteLang];
+  document.querySelector(".vdemo")?.classList.toggle("playing", siteDemoOn);
+  if (!siteDemoBtn) return;
+  siteDemoBtn.setAttribute("aria-pressed", String(siteDemoOn));
+  siteDemoBtn.querySelector("span").textContent = siteDemoOn ? tr.demoStop : tr.demoBtn;
+}
+if (siteDemoBtn) {
+  if (!voiceSupport.tts) {
+    siteDemoBtn.disabled = true;
+    const note = document.getElementById("demoNote");
+    note.hidden = false;
+  }
+  siteDemoBtn.addEventListener("click", () => {
+    if (siteDemoOn) { siteDemoStop(); return; }
+    const v = siteStore.get("voice", {});
+    siteDemoOn = true; siteDemoUi();
+    speak(T[siteLang].demoA, { lang: siteLang, rate: v.rate || 1, voiceName: v.names?.[siteLang] || "", onend: () => { siteDemoOn = false; siteDemoUi(); } });
+  });
+  onLangChange(siteDemoUi);
+}
+
+// ---------- старт ----------
+applyTheme();
+applyI18n();
+siteRoute();
+siteOnScroll();
+
+// ----- layout.js -----
+// Десктоп распоред (≥1024px): мапата е компактна кога мирува и се шири кога се користи.
+// На мобилен и таблет (<1024px) ништо од ова не се применува: распоредот останува ист.
+//
+// Состојби на .shell[data-map]: "compact" (мапата ~28% од ширината) | "wide" (~58%).
+// Автоматски: клик/допир, превлекување, зумирање со тркалце, фокус со тастатура,
+// задржување на покажувачот ~0,7 s → шири. Покажувачот излегува → по 2,5 s се собира.
+// Рачно (копче, гласовна команда): „закачено“ — не се собира само, се памти во localStorage.
+
+const DESKTOP_MQ = "(min-width: 1024px)";
+
+function createMapLayout({ shell, stage, map, store, onChange }) {
+  const mq = matchMedia(DESKTOP_MQ);
+  const side = shell.querySelector(".side");
+  const DWELL_MS = 700, COLLAPSE_MS = 2500;
+  let pinned = !!store.get("mapPinned", false);
+  let wide = false, inside = false, collapseTimer = 0, dwellTimer = 0;
+
+  const desktop = () => mq.matches;
+  const isFull = () => document.fullscreenElement === stage || stage.classList.contains("fs");
+  const state = () => ({ wide, pinned, full: isFull(), desktop: desktop() });
+  const notify = () => onChange?.(state());
+
+  function apply(next) {
+    wide = next;
+    if (desktop()) shell.dataset.map = wide ? "wide" : "compact";
+    else delete shell.dataset.map;
+    notify();
+  }
+  const clearTimers = () => { clearTimeout(collapseTimer); clearTimeout(dwellTimer); };
+
+  function expand({ pin = false } = {}) {
+    if (!desktop()) return;
+    clearTimeout(collapseTimer);
+    if (pin && !pinned) { pinned = true; store.set("mapPinned", true); }
+    if (!wide) apply(true); else notify();
+  }
+  function collapse() {
+    if (!desktop()) return;
+    clearTimers();
+    if (pinned) { pinned = false; store.set("mapPinned", false); }
+    if (wide) apply(false); else notify();
+  }
+  const toggle = () => (wide ? collapse() : expand({ pin: true }));
+
+  function scheduleCollapse(ms = COLLAPSE_MS) {
+    if (!desktop() || pinned || !wide || isFull()) return;
+    clearTimeout(collapseTimer);
+    collapseTimer = setTimeout(() => {
+      if (!inside && !stage.contains(document.activeElement) && !pinned && !isFull()) apply(false);
+    }, ms);
+  }
+
+  // ---- автоматски: употреба на мапата ----
+  const fromControls = (e) => e.target.closest?.(".mapctl");
+  stage.addEventListener("pointerenter", (e) => {
+    if (e.pointerType === "touch") return;
+    inside = true;
+    clearTimeout(collapseTimer);
+    if (!wide) { clearTimeout(dwellTimer); dwellTimer = setTimeout(() => { if (inside) expand(); }, DWELL_MS); }
+  });
+  stage.addEventListener("pointerleave", (e) => {
+    if (e.pointerType === "touch") return;
+    inside = false;
+    clearTimeout(dwellTimer);
+    scheduleCollapse();
+  });
+  stage.addEventListener("pointerdown", (e) => { if (!fromControls(e)) expand(); }); // клик, допир, почеток на превлекување
+  stage.addEventListener("wheel", () => expand(), { passive: true });                // зумирање
+  stage.addEventListener("focusin", (e) => { if (!fromControls(e)) expand(); });
+  stage.addEventListener("focusout", () => setTimeout(() => { if (!stage.contains(document.activeElement)) scheduleCollapse(); }, 0));
+  // Корисникот се враќа на главната содржина → мапата може да се смири.
+  side.addEventListener("pointerdown", () => scheduleCollapse());
+  side.addEventListener("focusin", () => scheduleCollapse());
+
+  // ---- цел екран ----
+  function fullscreen(on = !isFull()) {
+    if (on) {
+      if (stage.requestFullscreen) stage.requestFullscreen().catch(() => { stage.classList.add("fs"); notify(); });
+      else stage.classList.add("fs");
+    } else {
+      if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+      stage.classList.remove("fs");
+    }
+    notify();
+  }
+  document.addEventListener("fullscreenchange", () => { notify(); refreshMap(); });
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && stage.classList.contains("fs")) fullscreen(false); });
+
+  // ---- големината на мапата: без повторно вчитување, само пресметка ----
+  let raf = 0;
+  function refreshMap() {
+    cancelAnimationFrame(raf);
+    raf = requestAnimationFrame(() => map.invalidateSize({ pan: true, animate: false }));
+  }
+  // За време на анимацијата (250 ms) мапата ја следи ширината, а на крајот уште една пресметка.
+  if ("ResizeObserver" in window) {
+    new ResizeObserver(() => { if (desktop() || isFull()) refreshMap(); }).observe(stage);
+  }
+  shell.addEventListener("transitionend", (e) => { if (e.target === shell) map.invalidateSize({ pan: true, animate: false }); });
+
+  // ---- промена мобилен ↔ десктоп ----
+  mq.addEventListener("change", () => {
+    clearTimers();
+    inside = false;
+    if (desktop()) apply(pinned); else { wide = false; delete shell.dataset.map; notify(); }
+  });
+
+  apply(desktop() && pinned);
+  return { expand, collapse, toggle, fullscreen, scheduleCollapse, state, desktop, isWide: () => wide, isFull };
+}
 
 // ----- indoor.js -----
 // Внатрешен план: граф на ходници, скали, лифтови и влезови + цртање во SVG.
@@ -865,23 +1990,33 @@ async function makePlan(body) {
 }
 
 // ----- app.js -----
+// Апликацијата се стартува дури кога корисникот ќе ја отвори (копче „Започни“ или /app).
+const leafletOk = await appReady;
+
 const $ = (s) => document.querySelector(s);
-const store = {
-  get(k, d) { try { return JSON.parse(localStorage.getItem("patokaz:" + k)) ?? d; } catch { return d; } },
-  set(k, v) { try { localStorage.setItem("patokaz:" + k, JSON.stringify(v)); } catch {} },
-};
+const store = siteStore;
 
 const S = {
-  lang: store.get("lang", "mk"),
+  lang: getLang(),
   prefs: store.get("prefs", { step_free: false, large_text: false, senior: false }),
+  voice: { on: false, rate: 1, names: {}, ...store.get("voice", {}) },
   cat: "all", places: [], inst: null, place: null, me: null,
   plan: null, source: null, history: [], route: [], stops: [], floor: 0, found: null, view: "map",
+  lastAsk: "",
 };
 const t = () => T[S.lang];
 const nameOf = (p) => p.name[S.lang] || p.name.mk;
 const ICON = { hospital: "Б", health_center: "З", administration: "И" };
+const icon = (id, cls = "ic") => `<svg class="${cls}" aria-hidden="true"><use href="#i-${id}"/></svg>`;
+const isPhone = () => matchMedia("(max-width: 820px)").matches;
 
 // ---------- мапа ----------
+if (!leafletOk || !window.L) {
+  // Без интернет / блокиран CDN: апликацијата работи и без мапа; јасна порака наместо празен екран.
+  const stub = new Proxy(function () {}, { get: () => stub, apply: () => stub, construct: () => stub });
+  window.L = stub;
+  $("#mapFail").hidden = false;
+}
 const map = L.map("map", { zoomControl: false }).setView([41.75, 21.6], 8);
 L.control.zoom({ position: "bottomright" }).addTo(map);
 const dark = () => document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
@@ -916,20 +2051,39 @@ function setMe(lat, lng) {
   S.me = { lat, lng };
   if (meMarker) meMarker.setLatLng([lat, lng]);
   else meMarker = L.marker([lat, lng], { icon: L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), title: t().you, zIndexOffset: 1000 }).addTo(map);
-  $("#locText").textContent = `${t().locSet} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+  $("#locText").textContent = t().locSet;
   drawMeLine();
 }
 function drawMeLine() {
   if (meLine) { meLine.remove(); meLine = null; }
   if (S.me && S.place) {
-    meLine = L.polyline([[S.me.lat, S.me.lng], S.place.coords], { color: "#14171c", weight: 4, dashArray: "8 10", opacity: 0.8 }).addTo(map);
+    meLine = L.polyline([[S.me.lat, S.me.lng], S.place.coords], { color: "#2b59e0", weight: 4, dashArray: "8 10", opacity: 0.85 }).addTo(map);
   }
 }
 map.on("click", (e) => setMe(e.latlng.lat, e.latlng.lng));
 
+// ---------- десктоп распоред: мапа што се шири ----------
+const layout = createMapLayout({ shell: $(".shell"), stage: $(".stage"), map, store, onChange: renderMapCtl });
+function renderMapCtl(st = layout.state()) {
+  const tr = t();
+  const tg = $("#mapToggle"), fs = $("#mapFull");
+  tg.setAttribute("aria-pressed", String(st.wide));
+  tg.setAttribute("aria-label", st.wide ? tr.mapCollapse : tr.mapExpand);
+  tg.title = tg.getAttribute("aria-label");
+  tg.classList.toggle("on", st.wide);
+  fs.setAttribute("aria-pressed", String(st.full));
+  fs.setAttribute("aria-label", st.full ? tr.exitFull : tr.fullscreen);
+  fs.title = fs.getAttribute("aria-label");
+  fs.classList.toggle("on", st.full);
+  $("#railMap").setAttribute("aria-pressed", String(st.wide && S.view === "map"));
+}
+$("#mapToggle").addEventListener("click", () => layout.toggle());
+$("#mapFull").addEventListener("click", () => layout.fullscreen());
+
 // ---------- листа и пребарување ----------
 function renderList() {
-  const q = $("#q").value.trim().toLowerCase();
+  const raw = $("#q").value.trim();
+  const q = raw.toLowerCase();
   const items = S.places.filter((p) => (S.cat === "all" || p.type === S.cat)
     && (!q || [p.name.mk, p.name.sq, p.name.en, p.city].join(" ").toLowerCase().includes(q)));
   $("#list").innerHTML = items.length ? items.map((p) => `
@@ -937,23 +2091,36 @@ function renderList() {
       <span class="ico">${ICON[p.type] || "•"}</span>
       <span><b>${esc(nameOf(p))}</b><small>${esc(p.city || "")}</small></span>
       <span class="tag${p.indoor ? " live" : ""}">${p.indoor ? t().indoor : t().soon}</span>
-    </button></li>`).join("") : `<li class="muted">${t().noResults}</li>`;
+    </button></li>`).join("")
+    : `<li class="empty"><p>${esc(raw ? t().noResultsFor(raw) : t().noResults)}</p>
+       ${raw || S.cat !== "all" ? `<button type="button" class="ghost" id="clearQ">${t().clear}</button>` : ""}</li>`;
 }
-$("#list").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) select(b.dataset.id); });
+$("#list").addEventListener("click", (e) => {
+  if (e.target.closest("#clearQ")) { $("#q").value = ""; setCat("all"); $("#q").focus(); return; }
+  const b = e.target.closest("button[data-id]");
+  if (b) select(b.dataset.id);
+});
 $("#q").addEventListener("input", () => { showBrowse(); renderList(); });
-document.querySelectorAll("[data-cat]").forEach((b) => b.addEventListener("click", () => {
-  S.cat = b.dataset.cat;
-  document.querySelectorAll("[data-cat]").forEach((x) => x.classList.toggle("on", x === b));
+function setCat(cat) {
+  S.cat = cat;
+  document.querySelectorAll("[data-cat]").forEach((x) => { x.classList.toggle("on", x.dataset.cat === cat); x.setAttribute("aria-pressed", String(x.dataset.cat === cat)); });
   renderList();
-}));
+}
+document.querySelectorAll("[data-cat]").forEach((b) => b.addEventListener("click", () => setCat(b.dataset.cat)));
 
 function showBrowse() {
   $("#browse").hidden = false; $("#detail").hidden = true;
 }
-$("#back").addEventListener("click", () => {
+function backToList() {
   S.place = null; S.inst = null; resetPlan(); showBrowse(); drawMarkers(); drawMeLine();
-  setView("map"); $("#tabIn").disabled = true; map.flyTo([41.75, 21.6], 8);
+  setView("map"); $("#tabIn").disabled = true; $("#railIn").disabled = true; map.flyTo([41.75, 21.6], 8);
+}
+$("#back").addEventListener("click", backToList);
+$("#railList").addEventListener("click", () => { if (!$("#detail").hidden) backToList(); $("#q").focus(); });
+$("#railMap").addEventListener("click", () => {
+  if (S.view !== "map") { setView("map"); layout.expand({ pin: true }); } else layout.toggle();
 });
+$("#railIn").addEventListener("click", () => setView("in"));
 
 // ---------- избор на институција ----------
 async function select(id) {
@@ -968,50 +2135,54 @@ async function select(id) {
     S.floor = 0;
   }
   renderHead();
-  $("#tabIn").disabled = !S.inst;
+  $("#tabIn").disabled = !S.inst; $("#railIn").disabled = !S.inst;
   $("#ask").hidden = !S.inst;
-  if (S.inst) drawIndoor();
+  if (S.inst) { drawIndoor(); renderEmptyResult(); }
 }
 
 function renderHead() {
-  const p = S.place, i = S.inst;
+  const p = S.place;
   const tags = p.indoor
     ? `<span class="tag live">${t().indoor}</span>${p.data_status === "demo" ? ` <span class="tag demo">${t().demo}</span>` : ""}`
     : `<span class="tag">${t().soon}</span>`;
   $("#instHead").innerHTML = `
     <h2>${esc(nameOf(p))}</h2>
     <p class="muted">${esc(p.address || p.city || "")}</p>
-    <p>${tags} ${p.last_updated ? `<span class="muted">· ${t().updated} ${esc(p.last_updated)}</span>` : ""}</p>
-    ${i ? `<p class="muted">${t().services}: ${esc(i.services.map((s) => s.name).join(" · "))}</p>
-           <button class="ghost" id="seeIn">${t().openIndoor}</button>` : ""}`;
-  $("#seeIn")?.addEventListener("click", () => setView("in"));
+    <p class="tags">${tags}</p>`;
   const ex = p.type === "administration" ? t().examplesAdmin : t().examples;
   $("#examples").innerHTML = ex.map((x) => `<button type="button" class="chip">${esc(x)}</button>`).join("");
 }
+// Пример: еден допир → веднаш бара пат.
 $("#examples").addEventListener("click", (e) => {
   const b = e.target.closest(".chip");
-  if (b) { $("#msg").value = b.textContent; $("#msg").focus(); }
+  if (b) { $("#msg").value = b.textContent; $("#ask").requestSubmit(); }
 });
 
 // ---------- локација ----------
-$("#locBtn").addEventListener("click", () => {
+$("#locBtn").addEventListener("click", locate);
+function locate() {
   if (!navigator.geolocation) { $("#locText").textContent = t().locFail; return; }
   navigator.geolocation.getCurrentPosition(
-    (pos) => { setMe(pos.coords.latitude, pos.coords.longitude); map.flyTo([pos.coords.latitude, pos.coords.longitude], 14); },
+    (pos) => { setMe(pos.coords.latitude, pos.coords.longitude); map.flyTo([pos.coords.latitude, pos.coords.longitude], 14); layout.expand(); },
     () => { $("#locText").textContent = t().locFail; },
     { enableHighAccuracy: true, timeout: 10000 },
   );
-});
+}
 
 // ---------- прашање до Патоказ ----------
 const QUICK_SOS = /болк\w* во град|тешко диш|не можам да диш|крвав|свест|самоповред|самоубиств|chest pain|can'?t breathe|bleeding|unconscious|suicid|dhimbje.*gjoks|nuk marr frymë|gjakderdhje|vetëdij|vetëvras/i;
 
-$("#ask").addEventListener("submit", async (e) => {
+$("#ask").addEventListener("submit", (e) => {
   e.preventDefault();
-  const message = $("#msg").value.trim();
+  ask($("#msg").value.trim());
+});
+
+async function ask(message) {
   if (!message || !S.inst) return;
+  S.lastAsk = message;
+  stopReading();
   if (QUICK_SOS.test(message)) { renderSosBanner(); $("#result").scrollIntoView({ block: "start" }); } // веднаш, пред серверот
-  else $("#result").innerHTML = `<div class="spinner"><i></i>${t().thinking}</div>`;
+  else $("#result").innerHTML = `<div class="spinner" role="status"><i></i>${t().thinking}</div>`;
   $("#go").disabled = true;
   try {
     const data = await makePlan({
@@ -1025,20 +2196,29 @@ $("#ask").addEventListener("submit", async (e) => {
     buildRoute();
     renderPlan();
     if (S.route.length) { S.floor = S.route.find((p) => S.stops.some((s) => s.id === p.id))?.floor ?? 0; setView("in"); }
-    if (S.plan.emergency || matchMedia("(max-width: 820px)").matches) $("#result").scrollIntoView({ block: "start" });
+    if (S.plan.emergency || isPhone()) $("#result").scrollIntoView({ block: "start" });
+    if (S.voice.on) readAt(0);
   } catch (err) {
-    $("#result").innerHTML = `<p class="banner note">${t().error}</p>`;
+    $("#result").innerHTML = `<div class="banner note" role="alert"><p>${t().error}</p>
+      <button type="button" class="ghost" data-retry>${icon("route")}${t().retry}</button></div>`;
+    sayIfOn(t().error);
   } finally {
     $("#go").disabled = false;
   }
-});
+}
 
 function renderSosBanner() {
-  $("#result").innerHTML = `<div class="banner sos"><p><b>${t().emergency}.</b> ${t().call}:</p>
+  $("#result").innerHTML = `<div class="banner sos" role="alert"><p><b>${t().emergency}.</b> ${t().call}:</p>
     <p><a href="tel:194">194</a> &nbsp;·&nbsp; <a href="tel:112">112</a></p></div>`;
 }
 
+function renderEmptyResult() {
+  $("#result").innerHTML = `<div class="empty-state">${icon("chat", "ic big")}<p>${esc(t().emptyResult)}</p>
+    ${voiceSupport.stt ? `<p class="muted fs-sm">${esc(t().voiceHint)}</p>` : ""}</div>`;
+}
+
 function resetPlan() {
+  stopReading();
   S.plan = null; S.history = []; S.route = []; S.stops = []; S.found = null;
   $("#result").innerHTML = ""; $("#msg").value = ""; $("#msg").placeholder = t().askPh;
 }
@@ -1055,6 +2235,8 @@ function buildRoute() {
   S.route = routeThrough(S.inst, ent.id, S.stops.map((s) => s.id), S.prefs.step_free);
 }
 
+const floorName = (f) => f === null || f === undefined ? "" : f === 0 ? t().ground : `${t().floor} ${f}`;
+
 function renderPlan() {
   const p = S.plan, L_ = t();
   if (!p) return;
@@ -1064,10 +2246,10 @@ function renderPlan() {
   const gmaps = S.place && `https://www.google.com/maps/dir/?api=1${S.me ? `&origin=${S.me.lat},${S.me.lng}` : ""}&destination=${S.place.coords[0]},${S.place.coords[1]}&travelmode=${mode}`;
   const status = (s) => s.open_now === true ? `<span class="pill open">${L_.openNow}</span>`
     : s.open_now === false ? `<span class="pill closed">${L_.closedNow}</span>` : "";
-  const floorName = (f) => f === null || f === undefined ? "" : f === 0 ? L_.ground : `${L_.floor} ${f}`;
 
   let html = "";
-  if (p.emergency) html += `<div class="banner sos"><p><b>${L_.emergency}.</b> ${esc(p.summary)}</p><p><a href="tel:194">194</a> &nbsp;·&nbsp; <a href="tel:112">112</a></p></div>`;
+  if (voiceSupport.tts) html += `<div class="readbar" role="group" aria-label="${esc(L_.read)}"></div>`;
+  if (p.emergency) html += `<div class="banner sos" role="alert"><p><b>${L_.emergency}.</b> ${esc(p.summary)}</p><p><a href="tel:194">194</a> &nbsp;·&nbsp; <a href="tel:112">112</a></p></div>`;
   else html += `<p class="summary">${esc(p.summary)}</p>`;
 
   if (p.clarifying_questions.length) {
@@ -1089,7 +2271,7 @@ function renderPlan() {
   }
   if (p.steps.length) {
     html += `<h3>${L_.steps}</h3><ol class="steps">${p.steps.map((s) => `
-      <li class="step" data-node="${esc(s.map_node_id || "")}" data-floor="${s.floor ?? ""}" tabindex="0">
+      <li class="step" data-order="${s.order}" data-node="${esc(s.map_node_id || "")}" data-floor="${s.floor ?? ""}" tabindex="0">
         <span class="num">${s.order}</span>
         <div>
           <b>${esc(s.task)}</b>
@@ -1109,11 +2291,16 @@ function renderPlan() {
   html += `<p class="src">${esc(src)}${p.last_updated ? ` · ${L_.updated} ${esc(p.last_updated)}` : ""}</p>`;
 
   const box = $("#result");
-  box.className = S.prefs.senior ? "senior" : "";
+  box.className = "result" + (S.prefs.senior ? " senior" : "");
   box.innerHTML = html;
+  renderReadbar();
+  markReading();
 }
 
 $("#result").addEventListener("click", async (e) => {
+  if (e.target.closest("[data-retry]")) { if (S.lastAsk) ask(S.lastAsk); return; }
+  const rb = e.target.closest("[data-rd]");
+  if (rb) { readerAction(rb.dataset.rd); return; }
   const q = e.target.closest("[data-q]");
   if (q) { $("#msg").placeholder = q.dataset.q; $("#msg").focus(); return; }
   if (e.target.id === "copyList") {
@@ -1128,6 +2315,97 @@ $("#result").addEventListener("click", async (e) => {
 });
 $("#result").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList.contains("step")) e.target.click(); });
 
+// ---------- читање на глас, чекор по чекор ----------
+const reader = { idx: -1, items: [], playing: false };
+
+function readerItems() {
+  const p = S.plan, L_ = t();
+  if (!p) return [];
+  const items = [];
+  items.push({ text: p.emergency ? `${L_.emergency}. ${p.summary} ${L_.call}: 194, 112.` : p.summary });
+  if (p.clarifying_questions.length) items.push({ text: `${L_.questions}: ${p.clarifying_questions.join(" ")}` });
+  if (p.pre_visit_checklist.length) items.push({ text: `${L_.checklist}: ${p.pre_visit_checklist.join(". ")}.` });
+  const r = p.route_to_institution;
+  if (r) items.push({ text: `${L_.howToGet}: ${L_[r.mode] || r.mode}, ${r.entrance}. ${r.instructions}` });
+  for (const s of p.steps) {
+    const parts = [`${L_.stepWord} ${s.order}. ${s.task}.`, `${s.room}${s.floor !== null && s.floor !== undefined ? `, ${floorName(s.floor)}` : ""}.`];
+    if (s.documents_needed.length) parts.push(`${L_.docs}: ${s.documents_needed.join(", ")}.`);
+    if (s.cost) parts.push(`${L_.cost}: ${s.cost}.`);
+    items.push({ order: s.order, node: s.map_node_id, floor: s.floor, text: parts.join(" ") });
+  }
+  if (p.warnings.length) items.push({ text: `${L_.warnings}: ${p.warnings.join(" ")}` });
+  return items;
+}
+
+let voiceWarned = "";
+function warnVoice() {
+  if (voiceWarned === S.lang) return;
+  const c = chooseVoice(S.lang, S.voice.names[S.lang] || "");
+  if (c.kind === "exact") return;
+  voiceWarned = S.lang;
+  showBar({ title: t().voiceGroup, note: c.kind === "none" ? t().voiceNone : t().voiceFallback(`${c.voice.name}, ${c.voice.lang}`), error: c.kind === "none" });
+}
+function readAt(i) {
+  if (!S.plan) { sayIfOn(t().noPlanToRead, true); return; }
+  if (i === 0) warnVoice();
+  if (!reader.items.length || i === 0) reader.items = readerItems();
+  if (i < 0) i = 0;
+  if (i >= reader.items.length) { stopReading(); return; }
+  reader.idx = i; reader.playing = true;
+  const it = reader.items[i];
+  // На чекор со соба: планот го покажува катот на тој чекор.
+  if (it.node && S.inst && it.floor !== null && it.floor !== undefined) {
+    S.floor = it.floor;
+    if (S.view === "in") drawIndoor();
+  }
+  speak(it.text, {
+    lang: S.lang, rate: S.voice.rate, voiceName: S.voice.names[S.lang] || "",
+    onend: () => { if (reader.playing && reader.idx === i) readAt(i + 1); },
+  });
+  renderReadbar(); markReading();
+}
+function stopReading() {
+  if (reader.idx === -1 && !reader.playing) return;
+  reader.playing = false; reader.idx = -1;
+  stopSpeaking();
+  renderReadbar(); markReading();
+}
+function pauseReading() {
+  reader.playing = false;
+  stopSpeaking();
+  renderReadbar();
+}
+function readerAction(a) {
+  if (a === "play") readAt(reader.idx >= 0 ? reader.idx : 0);
+  else if (a === "pause") pauseReading();
+  else if (a === "stop") stopReading();
+  else if (a === "next") readAt(reader.idx + 1);
+  else if (a === "prev") readAt(Math.max(0, reader.idx - 1));
+}
+function renderReadbar() {
+  const bar = document.querySelector("#result .readbar");
+  if (!bar) return;
+  const L_ = t(), active = reader.idx >= 0;
+  const b = (act, ic, label, cls = "rd") => `<button type="button" class="${cls}" data-rd="${act}" aria-label="${esc(label)}" title="${esc(label)}">${icon(ic)}</button>`;
+  bar.innerHTML = `
+    <button type="button" class="rd main" data-rd="${reader.playing ? "pause" : "play"}">${icon(reader.playing ? "pause" : "volume")}<span>${reader.playing ? L_.pause : active ? L_.resume : L_.read}</span></button>
+    ${active ? b("prev", "prev", L_.prev) + b("next", "next", L_.next) + b("stop", "stop", L_.stopRead) : ""}`;
+  bar.classList.toggle("active", active);
+}
+function markReading() {
+  const cur = reader.items[reader.idx];
+  document.querySelectorAll("#result .step").forEach((el) => {
+    const on = !!cur?.order && Number(el.dataset.order) === cur.order;
+    el.classList.toggle("reading", on);
+    if (on) { el.setAttribute("aria-current", "step"); el.scrollIntoView({ block: "nearest", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }
+    else el.removeAttribute("aria-current");
+  });
+  $("#result .summary")?.classList.toggle("reading", reader.idx === 0 && reader.playing);
+}
+function sayIfOn(text, force = false) {
+  if ((S.voice.on || force) && text) speak(text, { lang: S.lang, rate: S.voice.rate, voiceName: S.voice.names[S.lang] || "" });
+}
+
 // ---------- внатрешен приказ ----------
 function setView(v) {
   if (v === "in" && !S.inst) return;
@@ -1135,7 +2413,10 @@ function setView(v) {
   $("#map").hidden = v !== "map"; $("#indoor").hidden = v !== "in";
   $("#tabMap").classList.toggle("on", v === "map"); $("#tabIn").classList.toggle("on", v === "in");
   $("#tabMap").setAttribute("aria-selected", v === "map"); $("#tabIn").setAttribute("aria-selected", v === "in");
-  if (v === "map") setTimeout(() => map.invalidateSize(), 0); else drawIndoor();
+  $("#railIn").setAttribute("aria-pressed", String(v === "in"));
+  if (v === "map") setTimeout(() => map.invalidateSize(), 0);
+  else { drawIndoor(); layout.expand(); } // планот на зградата е употреба на мапата → се шири на десктоп
+  renderMapCtl();
 }
 $("#tabMap").addEventListener("click", () => setView("map"));
 $("#tabIn").addEventListener("click", () => setView("in"));
@@ -1144,7 +2425,7 @@ function drawIndoor() {
   if (!S.inst) return;
   const inRoute = floorsInRoute(S.route);
   $("#floors").innerHTML = [...S.inst.floors].reverse().map((f) => `
-    <button data-f="${f.level}" class="${f.level === S.floor ? "on" : ""}${inRoute.has(f.level) ? " has" : ""}" title="${esc(f.name)}">${f.level === 0 ? (S.lang === "en" ? "G" : S.lang === "sq" ? "P" : "П") : f.level}</button>`).join("");
+    <button data-f="${f.level}" class="${f.level === S.floor ? "on" : ""}${inRoute.has(f.level) ? " has" : ""}" aria-pressed="${f.level === S.floor}" title="${esc(f.name)}">${f.level === 0 ? (S.lang === "en" ? "G" : S.lang === "sq" ? "P" : "П") : f.level}</button>`).join("");
   drawFloor($("#plan"), S.inst, S.floor, { route: S.route, stops: S.stops, found: S.found, stepFree: S.prefs.step_free, t: t() });
   $("#plan").setAttribute("aria-label", `${t().indoor}: ${S.inst.floors.find((f) => f.level === S.floor).name}`);
 }
@@ -1172,10 +2453,166 @@ $("#roomQ").addEventListener("input", () => {
       if (r) { S.found = r.id; S.floor = f.level; showRoom(r.id); break; }
     }
   }
+  layout.expand(); // пребарување на локација = употреба на мапата
   drawIndoor();
 });
 
-// ---------- поставки и јазик ----------
+// ---------- говор во текст: команди и диктирање ----------
+const COMMANDS = [
+  ["mapExpand", /(зголеми|прошири|поголема|отвори)\s+(ја\s+)?(мапата|мапа|картата)|zmadho\s+hart|hart\S*\s+më\s+të\s+madhe|map\s+(bigger|larger)|(enlarge|expand|bigger)\s+(the\s+)?map/i],
+  ["mapCollapse", /(намали|смали|собери|помала)\s+(ја\s+)?(мапата|мапа|картата)|zvog[eë]lo\s+hart|map\s+smaller|(shrink|collapse|smaller)\s+(the\s+)?map/i],
+  ["full", /цел\s+екран|ekran\S*\s+t[eë]\s+plot|ekran\s+i\s+plot|full\s*screen/i],
+  ["read", /^(прочитај|читај|кажи ги чекорите)|^lexo|^read/i],
+  ["stop", /^(стоп|запри|доста|тишина|прекини)|^(ndalo|mjaft)|^(stop|quiet|silence)\b/i],
+  ["next", /^(следн|следен|понатаму|продолжи)|^(tjetr|vazhdo)|^(next|continue)\b/i],
+  ["prev", /^(претход|врати се)|^(i\s+mëparsh|prapa)|^previous/i],
+  ["home", /^(почетна|почетна страница|оди на почетна)$|^(faqja e parë|fillimi)$|^(home|home page|go home)$/i],
+  ["list", /^(сите места|листа|назад)$|^(të gjitha vendet|kthehu|lista)$|^(all places|back|list)$/i],
+  ["inside", /^(внатре|внатрешен план|план на зградата|покажи внатре)$|^(brenda|plani i brendshëm)$|^(inside|indoor plan|show inside)$/i],
+  ["map", /^(мапа|мапата|покажи (ја )?мапата)$|^(harta|trego hartën)$|^(map|the map|show (the )?map)$/i],
+  ["locate", /моја(та)? локација|каде сум|vendndodhja ime|ku jam|my location|where am i/i],
+  ["floor", /^(кат|kati|floor)\s*(\d+|приземје|përdhes\S*|ground)$/i],
+];
+const SEARCH_CMD = /^(барај|најди|пребарај|kërko|gjej|search(?: for)?|find)\s+(.+)/i;
+const ADMIN_RX = /лична|пасош|возачк|адрес|документ|уверени|мвр|letërnjoftim|pasaport|patent|adres|dokument|id card|passport|licen[cs]e|address|document/i;
+
+function parseCommand(text) {
+  const s = text.toLowerCase().replace(/[.,!?¿;:„“"”]+/g, " ").replace(/\s+/g, " ").trim();
+  if (s.split(" ").length > 6) return null; // долг исказ = диктирање, не команда
+  for (const [type, rx] of COMMANDS) {
+    const m = s.match(rx);
+    if (m) {
+      if (type === "floor") {
+        const v = m[2];
+        return { type, arg: /^\d+$/.test(v) ? Number(v) : 0 };
+      }
+      return { type };
+    }
+  }
+  const sm = s.match(SEARCH_CMD);
+  if (sm) return { type: "search", arg: sm[2] };
+  return null;
+}
+
+function runCommand(cmd) {
+  const did = t().did;
+  switch (cmd.type) {
+    case "mapExpand":
+      if (layout.desktop()) layout.expand({ pin: true });
+      else { setView("map"); window.scrollTo({ top: 0 }); }
+      return did.mapExpand;
+    case "mapCollapse":
+      if (layout.isFull()) layout.fullscreen(false);
+      if (layout.desktop()) layout.collapse();
+      else $("#side").scrollIntoView({ block: "start" });
+      return did.mapCollapse;
+    case "full": layout.fullscreen(true); return did.full;
+    case "read": if (!S.plan) return t().noPlanToRead; readAt(0); return "";
+    case "stop": stopReading(); return did.stop;
+    case "next": readAt(reader.idx + 1); return "";
+    case "prev": readAt(Math.max(0, reader.idx - 1)); return "";
+    case "home": go("home"); return did.home;
+    case "list": if (!$("#detail").hidden) backToList(); return did.list;
+    case "inside": if (!S.inst) return t().pickFirst; setView("in"); return did.inside;
+    case "map": setView("map"); return did.map;
+    case "locate": locate(); return did.locate;
+    case "floor":
+      if (!S.inst || !S.inst.floors.some((f) => f.level === cmd.arg)) return t().pickFirst;
+      S.floor = cmd.arg; setView("in"); return did.floor(cmd.arg === 0 ? t().ground : cmd.arg);
+    case "search":
+      showBrowseIfNeeded(); $("#q").value = cmd.arg; renderList();
+      return `${t().searching} „${cmd.arg}“`;
+  }
+  return "";
+}
+function showBrowseIfNeeded() { if (!$("#detail").hidden) backToList(); }
+
+let rec = null;
+let pendingSend = null;
+
+function micState(on) {
+  for (const b of [$("#micBtn"), $("#askMic")]) {
+    b.classList.toggle("listening", on);
+    b.setAttribute("aria-pressed", String(on));
+    b.setAttribute("aria-label", on ? t().micStop : t().mic);
+  }
+}
+function showBar({ title = "", text = "", note = "", listening = false, error = false, send = null } = {}) {
+  const bar = $("#voiceBar");
+  bar.hidden = false;
+  bar.classList.toggle("listening", listening);
+  bar.classList.toggle("error", error);
+  $("#vbTitle").textContent = title;
+  $("#vbText").textContent = text ? `„${text}“` : "";
+  $("#vbText").hidden = !text;
+  $("#vbNote").textContent = note;
+  $("#vbNote").hidden = !note;
+  pendingSend = send;
+  $("#vbSend").hidden = !send;
+  $("#vbAgain").hidden = listening || !voiceSupport.stt;
+}
+function hideBar() { $("#voiceBar").hidden = true; pendingSend = null; }
+
+function startListening() {
+  if (rec) { rec.stop(); return; }
+  stopReading();
+  if (!voiceSupport.stt) { showBar({ title: t().mic, note: t().micUnsupported, error: true }); return; }
+  let note = "";
+  showBar({ title: t().listening, listening: true, note: t().voiceHint });
+  micState(true);
+  rec = listen({
+    lang: S.lang,
+    onstart: ({ fallback }) => { if (fallback) { note = t().micLangFallback; $("#vbNote").textContent = note; $("#vbNote").hidden = false; } },
+    oninterim: (txt) => { $("#vbText").hidden = false; $("#vbText").textContent = `„${txt}“`; },
+    onresult: (txt, { fallback }) => handleSpeech(txt, fallback ? t().micLangFallback : ""),
+    onerror: (code) => {
+      const msg = { denied: t().micDenied, "no-device": t().micNoDevice, "no-speech": t().micNoSpeech, network: t().micNetwork, unsupported: t().micUnsupported }[code] || t().micError;
+      showBar({ title: t().mic, note: msg, error: true });
+      sayIfOn(msg);
+    },
+    onend: () => { rec = null; micState(false); $("#voiceBar").classList.remove("listening"); if (!$("#voiceBar").hidden) $("#vbAgain").hidden = false; },
+  });
+}
+$("#micBtn").addEventListener("click", startListening);
+$("#askMic").addEventListener("click", startListening);
+$("#vbAgain").addEventListener("click", startListening);
+$("#vbClose").addEventListener("click", () => { rec?.abort(); hideBar(); });
+$("#vbSend").addEventListener("click", () => { const f = pendingSend; hideBar(); f?.(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#voiceBar").hidden) { rec?.abort(); hideBar(); } });
+
+let barTimer = 0;
+async function handleSpeech(text, extraNote = "") {
+  clearTimeout(barTimer);
+  const cmd = parseCommand(text);
+  if (cmd) {
+    const said = runCommand(cmd);
+    showBar({ title: t().heard, text, note: [said, extraNote].filter(Boolean).join(" ") });
+    if (said) sayIfOn(said);
+    barTimer = setTimeout(() => { if (!rec && !pendingSend) hideBar(); }, 5000);
+    return;
+  }
+  // Диктирање: текстот оди во полето, корисникот го проверува и праќа.
+  if (!S.inst) {
+    const low = text.toLowerCase();
+    const place = S.places.find((p) => [p.name.mk, p.name.sq, p.name.en].some((n) => n && (n.toLowerCase().includes(low) || low.includes(n.toLowerCase()))));
+    if (place) { await select(place.id); showBar({ title: t().heard, text, note: `${t().placeLabel}: ${nameOf(place)}` }); return; }
+    // Без избрано место: го бираме најверојатното од барањето (документи → МВР, друго → болница).
+    const indoor = S.places.filter((p) => p.indoor);
+    const guess = (ADMIN_RX.test(text) ? indoor.find((p) => p.type === "administration") : indoor.find((p) => p.type !== "administration")) || indoor[0];
+    if (!guess) { showBar({ title: t().heard, text, note: t().pickFirst, error: true }); return; }
+    await select(guess.id);
+  }
+  if (!S.inst) { showBar({ title: t().heard, text, note: t().pickFirst, error: true }); return; }
+  $("#msg").value = text;
+  showBar({
+    title: t().heard, text,
+    note: [`${t().placeLabel}: ${nameOf(S.place)}.`, t().checkAndSend, extraNote].filter(Boolean).join(" "),
+    send: () => $("#ask").requestSubmit(),
+  });
+  $("#vbSend").focus();
+}
+
+// ---------- поставки: пристапност, глас, тема ----------
 function applyPrefs() {
   document.documentElement.classList.toggle("large", S.prefs.large_text || S.prefs.senior);
   $("#stepFree").checked = S.prefs.step_free; $("#largeText").checked = S.prefs.large_text; $("#senior").checked = S.prefs.senior;
@@ -1190,30 +2627,83 @@ for (const [id, key] of [["stepFree", "step_free"], ["largeText", "large_text"],
 $("#prefBtn").addEventListener("click", () => {
   const open = $("#prefPanel").hidden;
   $("#prefPanel").hidden = !open; $("#prefBtn").setAttribute("aria-expanded", open);
+  if (open) renderVoiceSettings();
 });
 document.addEventListener("click", (e) => { if (!e.target.closest(".prefs")) { $("#prefPanel").hidden = true; $("#prefBtn").setAttribute("aria-expanded", "false"); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#prefPanel").hidden) { $("#prefPanel").hidden = true; $("#prefBtn").setAttribute("aria-expanded", "false"); $("#prefBtn").focus(); } });
 
+const saveVoice = () => store.set("voice", S.voice);
+function renderVoiceSettings() {
+  const L_ = t();
+  $("#voiceOn").checked = S.voice.on;
+  $("#voiceRate").value = S.voice.rate;
+  $("#voiceRateOut").textContent = `${Number(S.voice.rate).toFixed(1)}×`;
+  const note = $("#voiceNote");
+  if (!voiceSupport.tts) {
+    for (const id of ["#voiceOn", "#voiceRate", "#voiceSel", "#voiceTest"]) $(id).disabled = true;
+    note.textContent = L_.voiceNoTts; note.hidden = false;
+    return;
+  }
+  const { exact, fallback, all } = voicesFor(S.lang);
+  const opt = (v) => `<option value="${esc(v.name)}">${esc(v.name)} (${esc(v.lang)})</option>`;
+  let html = `<option value="">${esc(L_.voiceAuto)}</option>`;
+  if (exact.length) html += `<optgroup label="${esc(S.lang.toUpperCase())}">${exact.map(opt).join("")}</optgroup>`;
+  if (fallback.length) html += `<optgroup label="${esc(L_.voiceGroup)} +">${fallback.map(opt).join("")}</optgroup>`;
+  if (!exact.length && !fallback.length) html += all.map(opt).join("");
+  $("#voiceSel").innerHTML = html;
+  $("#voiceSel").value = S.voice.names[S.lang] || "";
+  const chosen = chooseVoice(S.lang, S.voice.names[S.lang] || "");
+  if (chosen.kind === "fallback" || chosen.kind === "chosen") { note.textContent = L_.voiceFallback(`${chosen.voice.name}, ${chosen.voice.lang}`); note.hidden = false; }
+  else if (chosen.kind === "none") {
+    note.innerHTML = `${esc(L_.voiceNone)}${S.lang !== "en" ? ` <button type="button" class="linkbtn" data-switch-lang="en">${esc(L_.switchEn)}</button>` : ""}`;
+    note.hidden = false;
+  }
+  else note.hidden = true;
+}
+$("#voiceNote").addEventListener("click", (e) => { const b = e.target.closest("[data-switch-lang]"); if (b) setLang(b.dataset.switchLang); });
+$("#voiceOn").addEventListener("change", (e) => { S.voice.on = e.target.checked; saveVoice(); if (!S.voice.on) stopReading(); });
+$("#voiceRate").addEventListener("input", (e) => { S.voice.rate = Number(e.target.value); $("#voiceRateOut").textContent = `${S.voice.rate.toFixed(1)}×`; saveVoice(); });
+$("#voiceSel").addEventListener("change", (e) => { S.voice.names = { ...S.voice.names, [S.lang]: e.target.value }; saveVoice(); renderVoiceSettings(); });
+$("#voiceTest").addEventListener("click", () => speak(t().voiceTestText, { lang: S.lang, rate: S.voice.rate, voiceName: S.voice.names[S.lang] || "" }));
+onVoicesChanged(() => { if (!$("#prefPanel").hidden) renderVoiceSettings(); });
+
+// ---------- јазик ----------
 function applyLang() {
-  document.documentElement.lang = S.lang;
-  $("#lang").value = S.lang;
-  document.querySelectorAll("[data-i18n]").forEach((el) => { const v = t()[el.dataset.i18n]; if (typeof v === "string") el.textContent = v; });
-  document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t()[el.dataset.i18nPh]; });
+  S.lang = getLang();
+  applyI18n();
+  stopReading();
   renderList();
   if (S.place) renderHead();
-  if (S.plan) renderPlan();
+  if (S.plan) renderPlan(); else if (S.inst) renderEmptyResult();
   if (S.inst) drawIndoor();
+  renderMapCtl();
+  micState(!!rec);
+  if (!$("#prefPanel").hidden) renderVoiceSettings();
+  if (!S.plan) $("#msg").placeholder = t().askPh;
 }
-$("#lang").addEventListener("change", (e) => { S.lang = e.target.value; store.set("lang", S.lang); applyLang(); });
+onLangChange(applyLang);
+
+// Назад на почетната: читањето и слушањето застануваат.
+window.addEventListener("patokaz:view", (e) => {
+  if (e.detail !== "app") { stopReading(); rec?.abort(); hideBar(); if (layout.isFull()) layout.fullscreen(false); }
+  else setTimeout(() => map.invalidateSize(), 0);
+});
 
 // ---------- старт ----------
 {
   applyPrefs();
   applyLang();
-  const data = await getInstitutions();
   document.documentElement.classList.toggle("static", STATIC);
-  S.places = [...data.institutions, ...data.pins.map((p) => ({ ...p, indoor: false }))];
-  renderList();
-  drawMarkers();
+  $("#list").innerHTML = `<li class="spinner" role="status"><i></i></li>`;
+  try {
+    const data = await getInstitutions();
+    S.places = [...data.institutions, ...data.pins.map((p) => ({ ...p, indoor: false }))];
+    renderList();
+    drawMarkers();
+  } catch {
+    $("#list").innerHTML = `<li class="empty"><p>${esc(t().error)}</p><button type="button" class="ghost" onclick="location.reload()">${esc(t().retry)}</button></li>`;
+  }
+  setTimeout(() => map.invalidateSize(), 0);
 }
 </script>
 </body>

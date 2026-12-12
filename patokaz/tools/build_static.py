@@ -1,6 +1,7 @@
 """Прави patokaz.html: една страна што се отвора со двоен клик, без сервер.
 
-Ги вградува CSS-от, JavaScript-от и податоците од data/. AI водичот не е вклучен
+Ги вградува CSS-от, JavaScript-от и податоците од data/. Страната ги има и почетната
+страница и апликацијата; апликацијата се отвора со patokaz.html#app. AI водичот не е вклучен
 (клучот за API не смее да биде во страна што секој може да ја симне); наместо него
 работи локалниот планер од web/planner.js.
 
@@ -14,7 +15,7 @@ ROOT = Path(__file__).resolve().parent.parent
 WEB = ROOT / "web"
 OUT = ROOT / "patokaz.html"
 # редослед: секој модул доаѓа по оние што ги увезува
-MODULES = ["util.js", "i18n.js", "indoor.js", "planner.js", "api.js", "app.js"]
+MODULES = ["util.js", "i18n.js", "voice.js", "site.js", "layout.js", "indoor.js", "planner.js", "api.js", "app.js"]
 
 
 def bundle() -> str:

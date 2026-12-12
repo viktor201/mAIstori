@@ -8,6 +8,7 @@ from pathlib import Path
 import anthropic
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import ValidationError
 
@@ -156,6 +157,17 @@ async def make_plan(req: PlanRequest):
     if lang != "mk":
         plan["warnings"].insert(0, {"sq": "Pa lidhje me AI: përgjigjja është në maqedonisht.", "en": "Offline mode: this answer is in Macedonian."}[lang])
     return {"plan": plan, "source": "local"}
+
+
+@app.get("/app", include_in_schema=False)
+def app_page():
+    """Апликацијата е на /app; истата страна ја содржи и почетната (рутирањето е во web/site.js)."""
+    return FileResponse(WEB_DIR / "index.html")
+
+
+@app.get("/app/", include_in_schema=False)
+def app_page_slash():
+    return RedirectResponse("/app")
 
 
 app.mount("/", StaticFiles(directory=WEB_DIR, html=True), name="web")

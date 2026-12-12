@@ -1,5 +1,5 @@
 {
-  "naslov": { "mk": "Пасош", "en": "Passport" },
-  "naslov_dolg": { "mk": "Вадење пасош", "en": "Getting a passport" },
+  "naslov": { "mk": "Пасош", "en": "Passport", "sq": "Pasaportë" },
+  "naslov_dolg": { "mk": "Вадење пасош", "en": "Getting a passport", "sq": "Nxjerrja e pasaportës" },
   "redosled": 2
 }

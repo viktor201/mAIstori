@@ -1,6 +1,6 @@
 {
-  "naslov": { "mk": "Извади документ", "en": "Get a document" },
-  "naslov_lista": { "mk": "Документи", "en": "Documents" },
+  "naslov": { "mk": "Извади документ", "en": "Get a document", "sq": "Nxirr dokument" },
+  "naslov_lista": { "mk": "Документи", "en": "Documents", "sq": "Dokumente" },
   "ikona": "idcard",
   "redosled": 1
 }

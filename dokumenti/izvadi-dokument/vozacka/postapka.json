@@ -1,5 +1,5 @@
 {
-  "naslov": { "mk": "Возачка дозвола", "en": "Driving licence" },
-  "naslov_dolg": { "mk": "Вадење возачка дозвола", "en": "Getting a driving licence" },
+  "naslov": { "mk": "Возачка дозвола", "en": "Driving licence", "sq": "Patentë shoferi" },
+  "naslov_dolg": { "mk": "Вадење возачка дозвола", "en": "Getting a driving licence", "sq": "Nxjerrja e patentës së shoferit" },
   "redosled": 3
 }

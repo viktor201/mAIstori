@@ -132,7 +132,8 @@
   const appLinks = document.querySelectorAll('a[href^="https://viktor201.github.io/mAIstori/patokaz-site"]');
   // Отворена локално (localhost): копчињата ја отвораат локалната апликација, за да се тестира заедно.
   if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) appLinks.forEach((a) => (a.href = "patokaz-site/"));
-  appLinks.forEach((a) => a.addEventListener("click", () => store.set("lang", lang)));
+  // „fresh“: апликацијата почнува одново, од „Почетна“, без изборите од претходната посета.
+  appLinks.forEach((a) => a.addEventListener("click", () => { store.set("lang", lang); store.set("fresh", true); }));
 
   // ---- лента: сенка при скролање ----
   const nav = document.querySelector(".nav");

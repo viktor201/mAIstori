@@ -8,6 +8,9 @@ const store = {
   set(k, v) { try { localStorage.setItem("patokaz:" + k, JSON.stringify(v)); } catch {} },
 };
 const desktop = () => matchMedia("(min-width: 901px)").matches;
+// Отворена од почетната веб-страница: почни одново, од „Почетна“. Се бришат изборите од претходната
+// посета (место, влез, текст, локација, сателит, мени); јазикот и поставките остануваат.
+if (store.get("fresh", false)) ["fresh", "place", "gate", "draft", "me", "sat", "sideClosed"].forEach((k) => { try { localStorage.removeItem("patokaz:" + k); } catch {} });
 
 // ---------- текстови ----------
 const T = {

@@ -1174,7 +1174,10 @@ function applyPlan(data, { voice = false, show = true } = {}) {
   if (desktop() && show && S.plan.steps.length && S.tab !== "home") showStage(S.plan.croute ? "campus" : "inside");
   if (S.stage === "inside") drawInside();
   $("#intro").hidden = true;
-  if (S.plan.emergency || !desktop()) $("#result").scrollIntoView({ block: "start", behavior: "smooth" });
+  // По „Најди пат“: менито само се спушта до „Покажи го патот“ (кај итни случаи до врвот на одговорот).
+  const go = !S.plan.emergency && $("#showRoute");
+  if (go) requestAnimationFrame(() => go.scrollIntoView({ block: "center", behavior: "smooth" }));
+  else if (S.plan.emergency || !desktop()) $("#result").scrollIntoView({ block: "start", behavior: "smooth" });
   if (voice && S.prefs.voice_out) readPlan(0);
 }
 function buildRoute() {

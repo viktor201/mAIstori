@@ -38,7 +38,7 @@ const T = {
     hands: "Рака-слободно: изврши веднаш по говорот", large: "Поголем текст", stepFree: "Без скали (лифт и рампи)",
     test: "Пробај го гласот", testText: "Здраво! Јас сум Патоказ. Ќе ве водам до вистинскиот шалтер.",
     vMk: "Овој уред има македонски глас.", vClaude: "За македонски се користи Claude глас.",
-    vFb: (n) => `Овој уред нема македонски глас. Се користи резервен глас: ${n}.`, vNone: "Читањето на глас не е достапно на овој уред.",
+    vFb: (n) => `Овој уред нема македонски глас. Се користи резервен глас: ${n}.`, vNone: "На овој уред нема македонски глас. Отворете го сајтот во Microsoft Edge, кој има македонски глас.",
     report: "Пријави ред", rq: (m) => `Ред ~${m} мин`, rc: "Затворено", rd: "Системот не работи", sample: "примерна пријава",
     ago: (m) => (m < 1 ? "сега" : `пред ${m} мин`), thanks: "Благодариме! Пријавата е зачувана на овој уред.",
     places: "Места", search: "Барај место или град", indoor: "Внатрешен план", soon: "Наскоро",
@@ -74,7 +74,7 @@ const T = {
     hands: "Pa duar: vazhdo menjëherë pas të folurit", large: "Tekst më i madh", stepFree: "Pa shkallë (ashensor dhe rampa)",
     test: "Provo zërin", testText: "Përshëndetje! Unë jam Patokaz. Do t'ju çoj te sporteli i duhur.",
     vMk: "Kjo pajisje ka zë maqedonas.", vClaude: "Për maqedonisht përdoret zëri i Claude.",
-    vFb: (n) => `Kjo pajisje nuk ka zë maqedonas. Përdoret zë rezervë: ${n}.`, vNone: "Leximi me zë nuk është i disponueshëm.",
+    vFb: (n) => `Kjo pajisje nuk ka zë maqedonas. Përdoret zë rezervë: ${n}.`, vNone: "Kjo pajisje nuk ka zë maqedonas. Hapeni faqen në Microsoft Edge, që ka zë maqedonas.",
     report: "Raporto radhën", rq: (m) => `Radhë ~${m} min`, rc: "Mbyllur", rd: "Sistemi nuk punon", sample: "raport shembull",
     ago: (m) => (m < 1 ? "tani" : `para ${m} min`), thanks: "Faleminderit! Raporti u ruajt në këtë pajisje.",
     places: "Vendet", search: "Kërko vend ose qytet", indoor: "Plan i brendshëm", soon: "Së shpejti",
@@ -110,7 +110,7 @@ const T = {
     hands: "Hands-free: go right after speaking", large: "Larger text", stepFree: "Step-free (lifts and ramps)",
     test: "Test the voice", testText: "Hello! I am Patokaz. I will guide you to the right counter.",
     vMk: "This device has a Macedonian voice.", vClaude: "A Claude voice is used for Macedonian.",
-    vFb: (n) => `This device has no Macedonian voice. Using a fallback voice: ${n}.`, vNone: "Reading aloud is not available on this device.",
+    vFb: (n) => `This device has no Macedonian voice. Using a fallback voice: ${n}.`, vNone: "This device has no Macedonian voice. Open the site in Microsoft Edge, which has one.",
     report: "Report a queue", rq: (m) => `Queue ~${m} min`, rc: "Closed", rd: "System down", sample: "sample report",
     ago: (m) => (m < 1 ? "now" : `${m} min ago`), thanks: "Thanks! Your report is saved on this device.",
     places: "Places", search: "Search a place or city", indoor: "Indoor plan", soon: "Coming soon",
@@ -1414,7 +1414,8 @@ function execVoice(txt) {
 }
 
 // ---------- текст во говор ----------
-const FALLBACK = { mk: ["sr", "bg", "hr", "bs", "sl", "ru"], sq: ["it", "en"], en: [] };
+// За македонски само гласови што читаат кирилица слично (српски, бугарски). Руски НЕ: звучи туѓо и ги чита погрешно ќ, ѓ, ј, ѕ, љ, њ.
+const FALLBACK = { mk: ["sr", "bg"], sq: ["it", "en"], en: [] };
 const CLAUDE_VOICES = ["buttery", "airy", "glassy", "rounded"];
 const browserVoices = () => (SY ? SY.getVoices() : []);
 // Избор на глас за даден јазик: { kind: browser|claude, voice|name, note }
@@ -1427,7 +1428,8 @@ function pickVoice(lang) {
   if (exact) return { kind: "browser", voice: exact, note: lang === "mk" ? L_.vMk : "" };
   if (TTSC) return { kind: "claude", name: null, note: lang === "mk" ? L_.vClaude : "" };
   for (const fb of FALLBACK[lang] || []) { const v = list.find((x) => x.lang.toLowerCase().startsWith(fb)); if (v) return { kind: "browser", voice: v, note: L_.vFb(`${v.name} (${v.lang})`) }; }
-  if (list[0]) return { kind: "browser", voice: list[0], note: L_.vFb(`${list[0].name} (${list[0].lang})`) };
+  // Македонскиот текст е на кирилица: подобро порака отколку туѓ глас (англиски, руски…).
+  if (list[0] && lang !== "mk") return { kind: "browser", voice: list[0], note: L_.vFb(`${list[0].name} (${list[0].lang})`) };
   return null;
 }
 const R = { lines: [], i: -1, playing: false, tok: 0 };

@@ -326,6 +326,7 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 .lv-me i{display:none;position:absolute;left:50%;top:50%;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:12px solid #1a73e8;transform:translate(-50%,-50%) rotate(var(--h,0deg)) translateY(-17px)}
 .lv-me.dir i{display:block}
 .leaflet-container path.lv-acc{fill:#1a73e8;fill-opacity:.12;stroke:#1a73e8;stroke-opacity:.4}
+.leaflet-container path.lv-guide{fill:none;stroke:#1a73e8;stroke-width:3.5;stroke-dasharray:1 9;stroke-linecap:round;stroke-opacity:.9}
 .leaflet-container path.lv-trail{fill:none;stroke:#1a73e8;stroke-width:4;stroke-opacity:.55;stroke-linecap:round;stroke-linejoin:round}
 #cmap .lv-acc{fill:#1a73e8;fill-opacity:.14;stroke:#1a73e8;stroke-opacity:.45;stroke-width:1;vector-effect:non-scaling-stroke;animation:lva 2s ease-in-out infinite}
 @keyframes lva{50%{fill-opacity:.24}}

@@ -4,6 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EveryStep</title>
+<script>
+// Линкот до апликацијата, отворен директно (обележувач, споделен линк, GitHub), води на почетната
+// веб-страница. Апликацијата се отвора само преку копчињата таму (ознака „fresh“), а освежување
+// и „Назад“ во прелистувачот остануваат во апликацијата.
+(function () {
+  try {
+    var n = performance.getEntriesByType && performance.getEntriesByType("navigation")[0];
+    if ((n ? n.type : "navigate") === "navigate" && !localStorage.getItem("patokaz:fresh")) location.replace("../");
+  } catch (e) {}
+})();
+</script>
 <meta name="description" content="EveryStep: мапа на болници и државни институции во Македонија со план на кампусот, катовите и шалтерите. Кажете или напишете што треба да завршите и добијте чекори, рута и работно време.">
 <meta name="theme-color" content="#d4111e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2c-6 0-11 5-11 11 0 8 11 17 11 17s11-9 11-17c0-6-5-11-11-11z' fill='%23d4111e'/%3E%3Ccircle cx='16' cy='13' r='4.5' fill='%23fff'/%3E%3C/svg%3E">

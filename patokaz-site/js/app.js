@@ -959,6 +959,8 @@ async function selectPlace(id, { quiet = false } = {}) {
   S.place = p; S.inst = p.indoor ? INSTS[p.id] || null : null; S.plan = null; S.route = []; S.stops = []; S.found = null; S.sel = null;
   store.set("place", p.id);
   $("#placeName").textContent = nameOf(p);
+  // Копчето за итна помош 194 се гледа само кога е избрана болница.
+  $(".top .sos").hidden = p.type !== "hospital";
   drawMarkers();
   if (S.inst?.model === "bldg") { S.floor = 0; }
   if (S.inst?.model === "campus") { S.inB = "B07"; S.inLevel = 0; S.inUnit = null; }
@@ -1260,7 +1262,8 @@ function showStage(v) {
   if (desktop() && S.tab === "home") $$(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === "home"));
 }
 $$(".tabs button").forEach((b) => b.addEventListener("click", () => setTab(b.dataset.tab)));
-$("#brand").addEventListener("click", (e) => { e.preventDefault(); S.plan = null; stopReading(); renderPlan(); setTab("home"); });
+// Логото води назад до почетната веб-страница (../). Пред да се замине, гласот се стопира.
+$("#brand").addEventListener("click", () => { stopReading(); if (S.live.on) tracker.stop(); });
 
 // =====================================================================
 // ГЛАС: говор во текст и текст во говор

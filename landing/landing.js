@@ -21,7 +21,7 @@
       whyTitle: "Зошто EveryStep",
       why1t: "Од влезот до шалтерот", why1: "Патот го гледаш и внатре во зградата, кат по кат.",
       why2t: "Пристапно за сите", why2: "Достапно и за луѓе со попреченост и во количка: те води по рута без скали, до влезовите и лифтовите. Можеш и да зборуваш со асистентот наместо да пишуваш.",
-      why3t: "Итно пред сè", why3: "Ако опишеш итна состојба, веднаш го добиваш бројот 194.",
+      why3t: "Итно пред сè", why3: "Ако опишеш итна состојба, веднаш ти кажува да повикаш итна помош и те води до ургентниот центар.",
       why4t: "На твој јазик", why4: "Македонски, албански или англиски. Пишувај или зборувај.",
       voiceTitle: "Зборувај наместо да пишуваш",
       voiceLead: "Допри го микрофонот и кажи што ти треба. EveryStep ги чита чекорите на глас, еден по еден.",
@@ -33,7 +33,8 @@
       demoFallback: (v) => `На овој уред нема македонски глас, па го користиме „${v}“. Во апликацијата има и AI глас.`,
       finalTitle: "Подготвени? Патот почнува тука.",
       footNote: "Податоците се демо. Пред да тргнете, проверете кај институцијата.",
-      footSos: "Итно: 194",
+      footAi: "Се користи вештачка интелигенција (AI).",
+      aiNote: "EveryStep користи вештачка интелигенција (AI): го разбира твоето прашање, го препознава говорот и ги чита чекорите на глас. AI може да згреши, затоа важните информации провери ги на шалтерот.",
     },
     sq: {
       title: "EveryStep — gjeni rrugën, nga hyrja deri te destinacioni juaj",
@@ -51,7 +52,7 @@
       whyTitle: "Pse EveryStep",
       why1t: "Nga hyrja deri te sporteli", why1: "Rrugën e shihni edhe brenda ndërtesës, kat pas kati.",
       why2t: "I qasshëm për të gjithë", why2: "I përshtatshëm edhe për personat me aftësi të kufizuara dhe në karrocë: ju çon në rrugë pa shkallë, te hyrjet dhe ashensorët. Mund të flisni edhe me asistentin në vend që të shkruani.",
-      why3t: "Urgjenca para së gjithash", why3: "Nëse përshkruani një gjendje urgjente, menjëherë merrni numrin 194.",
+      why3t: "Urgjenca para së gjithash", why3: "Nëse përshkruani një gjendje urgjente, menjëherë ju thotë të thërrisni ndihmën e shpejtë dhe ju çon te qendra urgjente.",
       why4t: "Në gjuhën tuaj", why4: "Maqedonisht, shqip ose anglisht. Shkruani ose flisni.",
       voiceTitle: "Flisni në vend që të shkruani",
       voiceLead: "Prekni mikrofonin dhe thoni çfarë ju duhet. EveryStep i lexon hapat me zë, një nga një.",
@@ -63,7 +64,8 @@
       demoFallback: (v) => `Në këtë pajisje nuk ka zë shqip, prandaj përdorim „${v}“. Në aplikacion ka edhe zë AI.`,
       finalTitle: "Gati? Rruga fillon këtu.",
       footNote: "Të dhënat janë demo. Para se të niseni, verifikoni te institucioni.",
-      footSos: "Urgjencë: 194",
+      footAi: "Përdoret inteligjencë artificiale (AI).",
+      aiNote: "EveryStep përdor inteligjencë artificiale (AI): e kupton pyetjen tuaj, e njeh të folurën dhe i lexon hapat me zë. AI mund të gabojë, prandaj informacionet e rëndësishme verifikojini te sporteli.",
     },
     en: {
       title: "EveryStep — find your way, from the entrance to your destination",
@@ -81,7 +83,7 @@
       whyTitle: "Why EveryStep",
       why1t: "From the entrance to the counter", why1: "See the route inside the building too, floor by floor.",
       why2t: "Accessible to everyone", why2: "Made for people with disabilities and wheelchair users too: it guides you on step-free routes to the entrances and lifts. You can also talk to the assistant instead of typing.",
-      why3t: "Emergencies first", why3: "Describe an emergency and you get the number 194 straight away.",
+      why3t: "Emergencies first", why3: "Describe an emergency and it tells you right away to call an ambulance and guides you to the emergency center.",
       why4t: "In your language", why4: "Macedonian, Albanian or English. Type or talk.",
       voiceTitle: "Talk instead of typing",
       voiceLead: "Tap the microphone and say what you need. EveryStep reads the steps out loud, one at a time.",
@@ -93,7 +95,8 @@
       demoFallback: (v) => `There's no matching voice on this device, so we're using “${v}”. The app also has an AI voice.`,
       finalTitle: "Ready? Your route starts here.",
       footNote: "The data is demo data. Check with the institution before you go.",
-      footSos: "Emergency: 194",
+      footAi: "Uses artificial intelligence (AI).",
+      aiNote: "EveryStep uses artificial intelligence (AI): it understands your question, recognizes speech and reads the steps aloud. AI can make mistakes, so check important information at the counter.",
     },
   };
 
@@ -126,7 +129,10 @@
   });
 
   // „Започни“: апликацијата се отвора на јазикот што корисникот го гледа тука.
-  document.querySelectorAll('a[href^="https://viktor201.github.io/mAIstori/patokaz-site"]').forEach((a) => a.addEventListener("click", () => store.set("lang", lang)));
+  const appLinks = document.querySelectorAll('a[href^="https://viktor201.github.io/mAIstori/patokaz-site"]');
+  // Отворена локално (localhost): копчињата ја отвораат локалната апликација, за да се тестира заедно.
+  if (/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname)) appLinks.forEach((a) => (a.href = "patokaz-site/"));
+  appLinks.forEach((a) => a.addEventListener("click", () => store.set("lang", lang)));
 
   // ---- лента: сенка при скролање ----
   const nav = document.querySelector(".nav");

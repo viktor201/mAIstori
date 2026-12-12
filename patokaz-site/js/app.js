@@ -32,6 +32,7 @@ const T = {
     micNothing: "Не ве слушнав. Допрете го микрофонот и зборувајте поблиску.",
     speakNow: "Зборувајте. Ќе застанам кога ќе замолкнете.", recognizing: "Препознавам…", aiSttFail: "Не успеав да го препознаам говорот. Обидете се повторно или напишете.", assistant: "Асистент", vAi: "Се користи AI глас (OmniVoice).", aiVoice: "AI глас (OmniVoice)",
     hintAi: "Кажете или напишете што ви треба, или прашајте нешто. Асистентот ќе ве разбере.",
+    translating: "Преведувам…", notTranslated: "Насоките не можеа да се преведат.", rStep: "Чекор", rBring: "Понесете", rCall: "Јавете се на 194 или 112.",
     aiKey: "AI клуч (LiteLLM)", save: "Зачувај", remove: "Избриши го клучот", aiKeyNote: "Клучот се чува само на овој уред и не се праќа никаде освен до AI серверот.", aiKeyOk: "Клучот е зачуван. AI е вклучен.", aiKeyBad: "Клучот не е прифатен. Проверете го.", aiKeyGone: "Клучот е избришан.", aiKeyProxy: "Сајтот веќе користи посреден сервер, па клучот не е потребен.",
     setTitle: "Поставки", lang: "Јазик", vOut: "Читај ги насоките на глас", vRate: "Брзина на читање", vSel: "Глас", autoV: "Автоматски",
     hands: "Рака-слободно: изврши веднаш по говорот", large: "Поголем текст", stepFree: "Без скали (лифт и рампи)",
@@ -67,6 +68,7 @@ const T = {
     micNothing: "Nuk ju dëgjova. Prekni mikrofonin dhe flisni më afër.",
     speakNow: "Flisni. Do të ndalem kur të heshtni.", recognizing: "Po e njoh…", aiSttFail: "Nuk arrita ta njoh të folurën. Provoni përsëri ose shkruani.", assistant: "Asistenti", vAi: "Përdoret zë AI (OmniVoice).", aiVoice: "Zë AI (OmniVoice)",
     hintAi: "Thoni ose shkruani çfarë ju duhet, ose bëni një pyetje. Asistenti do t'ju kuptojë.",
+    translating: "Po përkthej…", notTranslated: "Udhëzimet nuk u përkthyen dot, prandaj janë në maqedonisht.", rStep: "Hapi", rBring: "Merrni me vete", rCall: "Telefononi 194 ose 112.",
     aiKey: "Çelësi AI (LiteLLM)", save: "Ruaj", remove: "Fshije çelësin", aiKeyNote: "Çelësi ruhet vetëm në këtë pajisje dhe dërgohet vetëm te serveri AI.", aiKeyOk: "Çelësi u ruajt. AI është aktiv.", aiKeyBad: "Çelësi nuk u pranua. Kontrollojeni.", aiKeyGone: "Çelësi u fshi.", aiKeyProxy: "Faqja përdor tashmë një server ndërmjetës, ndaj çelësi nuk nevojitet.",
     setTitle: "Cilësimet", lang: "Gjuha", vOut: "Lexo udhëzimet me zë", vRate: "Shpejtësia e leximit", vSel: "Zëri", autoV: "Automatik",
     hands: "Pa duar: vazhdo menjëherë pas të folurit", large: "Tekst më i madh", stepFree: "Pa shkallë (ashensor dhe rampa)",
@@ -102,6 +104,7 @@ const T = {
     micNothing: "I didn't hear you. Tap the microphone and speak closer.",
     speakNow: "Speak now. I'll stop when you go quiet.", recognizing: "Recognizing…", aiSttFail: "I couldn't recognize the speech. Try again or type.", assistant: "Assistant", vAi: "An AI voice (OmniVoice) is used.", aiVoice: "AI voice (OmniVoice)",
     hintAi: "Say or type what you need, or ask a question. The assistant will understand.",
+    translating: "Translating…", notTranslated: "The directions could not be translated, so they are in Macedonian.", rStep: "Step", rBring: "Bring", rCall: "Call 194 or 112.",
     aiKey: "AI key (LiteLLM)", save: "Save", remove: "Remove the key", aiKeyNote: "The key is stored only on this device and is sent only to the AI server.", aiKeyOk: "Key saved. AI is on.", aiKeyBad: "The key was not accepted. Please check it.", aiKeyGone: "Key removed.", aiKeyProxy: "This site already uses a proxy server, so no key is needed.",
     setTitle: "Settings", lang: "Language", vOut: "Read directions aloud", vRate: "Reading speed", vSel: "Voice", autoV: "Automatic",
     hands: "Hands-free: go right after speaking", large: "Larger text", stepFree: "Step-free (lifts and ramps)",
@@ -180,8 +183,8 @@ let reports = [
 const live = (id) => reports.filter((r) => r.ctr === id && Date.now() - r.t < LIFE[r.type] * 60000);
 function ctrStatus(c) {
   const s = hoursStatus(c.hours), rs = live(c.id);
-  if (rs.some((r) => r.type === "system_down")) return { cls: "bad", text: T[S.lang].rd, open: false, s };
-  if (rs.some((r) => r.type === "closed")) return { cls: "bad", text: T[S.lang].rc, open: false, s };
+  if (rs.some((r) => r.type === "system_down")) return { cls: "bad", text: T.mk.rd, open: false, s };
+  if (rs.some((r) => r.type === "closed")) return { cls: "bad", text: T.mk.rc, open: false, s };
   return { cls: s.open_now ? "ok" : "no", text: s.text, open: !!s.open_now, s };
 }
 const repChip = (r) => { const L = t(), m = Math.round((Date.now() - r.t) / 60000); return `<span class="chip ${r.type === "queue" ? "no" : "bad"}">${esc(r.type === "queue" ? L.rq(r.minutes) : r.type === "closed" ? L.rc : L.rd)} · ${esc(L.ago(m))}${r.sample ? ` · ${esc(L.sample)}` : ""}</span>`; };
@@ -344,11 +347,11 @@ function campusStepOut(st, n, loc, legInfo, demo) {
   const b = CB[loc.b], f = b.floors.find((x) => x.level === loc.level), u = f?.units[loc.ui], c = loc.ctr ? CTR[loc.ctr]?.c : null;
   const cs = c ? ctrStatus(c) : null;
   return {
-    order: n, task: st.task, room: `${t().bld} ${b.number} · ${b.short} · ${fl(loc.level)}${u ? ` · ${t().room} ${u.room}` : ""}`, roomMk: `зграда ${b.number}, ${b.short}, ${flMk(loc.level)}${u ? `, соба ${u.room}` : ""}`,
+    order: n, task: st.task, room: `Зграда ${b.number} · ${b.short} · ${flMk(loc.level)}${u ? ` · соба ${u.room}` : ""}`, roomMk: `зграда ${b.number}, ${b.short}, ${flMk(loc.level)}${u ? `, соба ${u.room}` : ""}`,
     counter: c ? c.name : (u ? u.name : ""), floor: loc.level, loc, open_now: cs ? cs.open : null, status: cs ? cs.text : "", statusCls: cs ? cs.cls : "",
     documents_needed: st.docs || [], cost: st.cost ?? null, where_to_pay: st.pay || null, processing_time: st.proc || null, plan_b: st.planb || "",
     step_estimate_minutes: st.min || null, needs_verification: demo, reports: c ? live(c.id) : [],
-    walk: legInfo ? (legInfo.same ? "" : `~${legInfo.min} ${t().min} пеш, ${legInfo.m} м`) : "", phase: st.phase || 0,
+    walk: legInfo ? (legInfo.same ? "" : `~${legInfo.min} мин пеш, ${legInfo.m} м`) : "", phase: st.phase || 0,
   };
 }
 
@@ -580,7 +583,7 @@ function planBldg(message, inst, loc, prefs) {
     if (st.cost == null || st.where_to_pay) pay = true;
     if (st.phase < 3) { total += (st.minutes || 0) + Math.abs(level - prevFloor) * 3; prevFloor = level; }
     checklist.push(...st.documents);
-    steps.push({ order: steps.length + 1, task: st.task, floor: level, room: `${room.name} · ${fl(level)}`, roomMk: `${room.name}, ${flMk(level)}`, counter: room.name, map_node_id: room.id,
+    steps.push({ order: steps.length + 1, task: st.task, floor: level, room: `${room.name} · ${flMk(level)}`, roomMk: `${room.name}, ${flMk(level)}`, counter: room.name, map_node_id: room.id,
       documents_needed: st.documents, cost: st.cost ?? null, where_to_pay: st.where_to_pay ?? null, processing_time: st.processing_time ?? null, open_now: s.open_now, status: s.text, statusCls: s.open_now ? "ok" : "no",
       step_estimate_minutes: st.minutes ?? null, plan_b: planB.trim(), needs_verification: !!(st.cost == null || st.svc.needs_verification || demo), reports: [], walk: "" });
   }
@@ -596,13 +599,13 @@ function planBldg(message, inst, loc, prefs) {
   });
 }
 function planOffline(message, inst, loc, prefs) {
-  const lang = guessLanguage(message, S.lang);
+  const lang = S.lang;
   if (isEmergency(message)) {
     const er = inst?.emergency ? inst : nearestEmergency(loc);
     return { plan: emergencyCampus(er, lang, loc, message), source: "safety" };
   }
   const plan = inst.model === "campus" ? planCampus(message, inst, loc, prefs) : planBldg(message, inst, loc, prefs);
-  if (lang !== "mk") plan.warnings.unshift({ sq: "Përgjigjja është në maqedonisht, sepse të dhënat janë në maqedonisht.", en: "This answer is in Macedonian because the data is in Macedonian." }[lang]);
+  if (lang !== "mk" && !AI.on) plan.warnings.unshift({ sq: "Përgjigjja është në maqedonisht, sepse të dhënat janë në maqedonisht.", en: "This answer is in Macedonian because the data is in Macedonian." }[lang]);
   return { plan, source: "local" };
 }
 
@@ -818,28 +821,40 @@ function runPlan(message, { voice = false, local = false } = {}) {
   stopReading();
   $("#result").innerHTML = `<div class="spin"><i></i>${esc(t().thinking)}</div>`;
   $("#go").disabled = true;
-  if (AI.on && !local && !isEmergency(message)) {
-    aiPlan(message, voice).then((data) => {
-      if (data.plan.institution_id && data.plan.institution_id !== S.inst.id) { selectPlace(data.plan.institution_id, { quiet: true }); }
-      applyPlan(data, { voice, show: !data.keep });
-      store.set("draft", "");
-    }).catch((err) => {
-      console.error(err);
-      $("#result").innerHTML = `<p class="sosbox" style="background:var(--warnsoft);color:var(--ink)">${esc(t().err)}</p>`;
-    }).finally(() => { $("#go").disabled = false; });
-    return;
-  }
-  setTimeout(() => {
-    try {
-      const data = planOffline(message, S.inst, S.me, S.prefs);
-      if (data.plan.institution_id && data.plan.institution_id !== S.inst.id) { const keep = data; selectPlace(data.plan.institution_id, { quiet: true }); applyPlan(keep, { voice }); }
-      else applyPlan(data, { voice });
-      store.set("draft", "");
-    } catch (err) {
-      console.error(err);
-      $("#result").innerHTML = `<p class="sosbox" style="background:var(--warnsoft);color:var(--ink)">${esc(t().err)}</p>`;
-    } finally { $("#go").disabled = false; }
-  }, 250);
+  const lang = S.lang;
+  const get = AI.on && !local && !isEmergency(message) ? aiPlan(message, voice) : new Promise((res) => setTimeout(() => res(planOffline(message, S.inst, S.me, S.prefs)), 150));
+  get.then(async (data) => {
+    if (data.plan.institution_id && data.plan.institution_id !== S.inst.id) selectPlace(data.plan.institution_id, { quiet: true });
+    S.planOrig = data.keep ? S.planOrig : { ...data, keep: false };
+    if (lang !== "mk" && AI.on) {
+      if (data.plan.emergency) {
+        // итен случај: веднаш на екран, преводот доаѓа потоа
+        applyPlan(data, { voice: false });
+        const shown = S.plan, tp = await translatePlan(data.plan, lang);
+        if (S.plan === shown) applyPlan({ ...data, plan: tp }, { voice, show: false });
+        return;
+      }
+      const sp = $("#result .spin"); if (sp) sp.lastChild.textContent = t().translating;
+      if (data.keep && S.plan?.translated === lang) data.plan.translated = lang;
+      data = { ...data, plan: await translatePlan(data.plan, lang) };
+    }
+    applyPlan(data, { voice, show: !data.keep });
+    store.set("draft", "");
+  }).catch((err) => {
+    console.error(err);
+    $("#result").innerHTML = `<p class="sosbox" style="background:var(--warnsoft);color:var(--ink)">${esc(t().err)}</p>`;
+  }).finally(() => { $("#go").disabled = false; });
+}
+// По промена на јазикот, насоките на екранот се прикажуваат на новиот јазик.
+async function relangPlan() {
+  const o = S.planOrig;
+  if (!o || !S.plan) return;
+  stopReading();
+  if (S.lang === "mk" || !AI.on) { applyPlan({ ...o, plan: { ...o.plan, ai: S.lang === (o.plan.aiLang || "mk") ? o.plan.ai : null } }, { show: false }); return; }
+  $("#result").innerHTML = `<div class="spin"><i></i>${esc(t().translating)}</div>`;
+  const src = { ...o.plan, ai: o.plan.aiLang === S.lang ? o.plan.ai : null };
+  const tp = await translatePlan(src, S.lang);
+  applyPlan({ ...o, plan: tp }, { show: false });
 }
 function renderSoon() { $("#result").innerHTML = `<div class="res"><p class="summary">${esc(t().soonPlace)}</p><button class="btn red" id="pickPlace">${ico("pin")}${esc(t().choose)}</button></div>`; }
 function applyPlan(data, { voice = false, show = true } = {}) {
@@ -1081,8 +1096,15 @@ function aiRequest(path, body) {
 async function aiPost(path, body, { timeout = 20000, raw = false } = {}) {
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeout);
   try {
-    const [url, init] = aiRequest(path, body);
-    const res = await fetch(url, { method: "POST", ...init, signal: ctl.signal });
+    let res;
+    // 429 = премногу барања одеднаш: почекај малку и пробај пак (до 3 пати)
+    for (let i = 0; ; i++) {
+      const [url, init] = aiRequest(path, body);
+      res = await fetch(url, { method: "POST", ...init, signal: ctl.signal });
+      if (res.status !== 429 || i >= 3) break;
+      const wait = Math.min(4000, (Number(res.headers.get("Retry-After")) || 0) * 1000 || 700 * 2 ** i);
+      await new Promise((r) => setTimeout(r, wait));
+    }
     if (!res.ok) { let m = `HTTP ${res.status}`; try { m = (await res.json()).error?.message || m; } catch {} throw new Error(m); }
     return raw ? res : res.json();
   } finally { clearTimeout(tm); }
@@ -1122,7 +1144,7 @@ ${p ? `Насоки што корисникот ги гледа сега: ${p.su
 - query_mk: клучни зборови на македонски (на пр. кој специјалист: кардиолог, ортопед, невролог).
 - place: име на одделение или шалтер ако бара место што не е услуга од списокот, инаку null.
 - emergency: true само ако опишува итна здравствена состојба.
-- reply: на ${LANGNAME[lang] || LANGNAME.mk}. Ако избираш услуги, една кратка реченица за тоа што ќе заврши, без број на чекори, бидејќи деталите се прикажуваат во чекорите. Ако одговараш на прашање, најмногу 2 кратки реченици. Користи само податоците погоре; „нема податок“ значи дека не знаеш, па кажи да се провери на шалтерот. Не давај медицински совети.`;
+- reply: ЗАДОЛЖИТЕЛНО на ${LANGNAME[lang] || LANGNAME.mk}, без оглед на кој јазик пишува корисникот.${GLOSSARY[lang] ? ` Поими: ${GLOSSARY[lang]}.` : ""} Ако избираш услуги, една кратка реченица за тоа што ќе заврши, без број на чекори, бидејќи деталите се прикажуваат во чекорите. Ако одговараш на прашање, најмногу 2 кратки реченици. Користи само податоците погоре; „нема податок“ значи дека не знаеш, па кажи да се провери на шалтерот. Не давај медицински совети.`;
   const d = await aiPost("/chat", { messages: [{ role: "system", content: sys }, ...AI.hist.slice(-6), { role: "user", content: message }], json: true, max_tokens: 350, temperature: 0.2 }, { timeout: 15000 });
   const txt = d.choices?.[0]?.message?.content || "";
   const j = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
@@ -1131,7 +1153,7 @@ ${p ? `Насоки што корисникот ги гледа сега: ${p.su
 }
 // Барање преку асистентот; ако нешто не успее, се користи локалниот планер.
 async function aiPlan(message, voice) {
-  const lang = guessLanguage(message, S.lang), inst = S.inst;
+  const lang = S.lang, inst = S.inst;
   let data = null;
   try {
     const r = await aiRoute(message, lang);
@@ -1158,6 +1180,49 @@ async function aiPlan(message, voice) {
     data = planOffline(message, inst, S.me, S.prefs);
   }
   return data;
+}
+// Превод на насоките на избраниот јазик (податоците се на македонски). Преводите се паметат на уредот.
+const LANG_EN = { sq: "Albanian (shqip)", en: "English" };
+const GLOSSARY = {
+  en: "приземје = ground floor; подрум = basement; 1. кат = 1st floor; шалтер = counter; зграда = building; соба = room; е-упат = e-referral; матичен лекар = family doctor; лична карта = ID card; партиципација = co-payment",
+  sq: "приземје = përdhesë; подрум = bodrum; 1. кат = kati 1; шалтер = sportel; зграда = ndërtesa; соба = dhoma; е-упат = udhëzim elektronik; матичен лекар = mjeku amë; лична карта = letërnjoftim; партиципација = participim",
+};
+const TR_STEP = ["task", "counter", "room", "roomMk", "status", "walk", "cost", "where_to_pay", "processing_time", "plan_b"];
+async function translatePlan(plan, lang) {
+  if (!plan || lang === "mk" || !AI.on) return plan;
+  const p = structuredClone(plan);
+  const cache = AI.tr?.[lang] || ((AI.tr = AI.tr || {})[lang] = store.get("tr:" + lang, {}));
+  const slots = [];
+  const add = (o, k) => { if (o && typeof o[k] === "string" && /[\u0400-\u04FF]/.test(o[k])) slots.push([o, k]); };
+  add(p, "summary"); add(p, "ai");
+  ["clarifying_questions", "pre_visit_checklist", "warnings"].forEach((k) => (p[k] || []).forEach((_, i) => add(p[k], i)));
+  if (p.route_to_institution) ["entrance", "instructions"].forEach((k) => add(p.route_to_institution, k));
+  (p.steps || []).forEach((st) => { TR_STEP.forEach((k) => add(st, k)); (st.documents_needed || []).forEach((_, i) => add(st.documents_needed, i)); });
+  const todo = [...new Set(slots.map(([o, k]) => o[k]).filter((v) => !(v in cache)))];
+  const chunks = [];
+  // групи до ~1200 знаци, за одговорот да собере во ограничувањето на токени
+  let cur = [], len = 0;
+  for (const x of todo) { if (cur.length && (len + x.length > 1200 || cur.length >= 20)) { chunks.push(cur); cur = []; len = 0; } cur.push(x); len += x.length; }
+  if (cur.length) chunks.push(cur);
+  let failed = false;
+  for (const ch of chunks) await (async () => {
+    try {
+      const d = await aiPost("/chat", { json: true, max_tokens: 700, temperature: 0, messages: [
+        { role: "system", content: `You translate hospital and public-office directions from Macedonian to ${LANG_EN[lang]}. Translate every string in the user's JSON array. Keep numbers, times, room numbers, counter numbers and prices as they are; write "MKD" for "ден.". Use short, plain words. Use these terms: ${GLOSSARY[lang]}. Answer ONLY with JSON: {"t":[...]} with exactly ${ch.length} strings in the same order.` },
+        { role: "user", content: JSON.stringify(ch) }] }, { timeout: 30000 });
+      const txt = d.choices?.[0]?.message?.content || "";
+      const j = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
+      if (!Array.isArray(j.t) || j.t.length !== ch.length) throw new Error("bad translation");
+      ch.forEach((src, i) => { if (typeof j.t[i] === "string" && j.t[i].trim()) cache[src] = j.t[i].trim(); });
+    } catch (e) { failed = true; console.warn("Превод:", e); }
+  })();
+  const keys = Object.keys(cache);
+  if (keys.length > 800) keys.slice(0, keys.length - 800).forEach((k) => delete cache[k]);
+  store.set("tr:" + lang, cache);
+  slots.forEach(([o, k]) => { if (cache[o[k]]) o[k] = cache[o[k]]; });
+  if (failed && slots.some(([o, k]) => /[\u0400-\u04FF]/.test(o[k]))) p.warnings = [T[lang].notTranslated, ...(p.warnings || [])];
+  else p.translated = lang;
+  return p;
 }
 // OmniVoice: звук за еден текст (со кеш, за следниот чекор да е спремен)
 function aiAudio(text) {
@@ -1393,14 +1458,15 @@ function speakOne(text, lang, done) {
 }
 function planLines() {
   const p = S.plan; if (!p) return [];
-  const lines = p.ai && !p.emergency ? [{ text: p.ai, step: -1, lang: p.aiLang || "mk" }] : [{ text: p.summary, step: -1 }];
+  const rl = p.translated || "mk", W = T[rl];
+  const lines = p.ai && !p.emergency ? [{ text: p.ai, step: -1, lang: p.aiLang || "mk" }] : [{ text: p.summary, step: -1, lang: rl }];
   p.steps.forEach((s, i) => {
-    let tx = `Чекор ${s.order}. ${s.task}. ${s.counter ? s.counter + ", " : ""}${s.roomMk || s.room}.`;
+    let tx = `${W.rStep} ${s.order}. ${s.task}. ${s.counter ? s.counter + ", " : ""}${s.roomMk || s.room}.`;
     if (s.status) tx += ` ${s.status}.`;
-    if (s.documents_needed.length) tx += ` Понесете: ${s.documents_needed.join(", ")}.`;
-    lines.push({ text: tx, step: i });
+    if (s.documents_needed.length) tx += ` ${W.rBring}: ${s.documents_needed.join(", ")}.`;
+    lines.push({ text: tx, step: i, lang: rl });
   });
-  if (p.emergency) lines.push({ text: "Јавете се на 194 или 112.", step: -1 });
+  if (p.emergency) lines.push({ text: T[rl].rCall, step: -1, lang: rl });
   return lines;
 }
 function readPlan(from = 0) {
@@ -1481,7 +1547,7 @@ $("#aiKeySave").addEventListener("click", async () => {
 $("#aiKeyDel").addEventListener("click", () => { store.set("aikey", ""); toast(t().aiKeyGone); setTimeout(() => location.reload(), 900); });
 $("#large").addEventListener("change", (e) => { S.prefs.large_text = e.target.checked; savePrefs(); applyPrefs(); });
 $("#stepFree").addEventListener("change", (e) => { S.prefs.step_free = e.target.checked; savePrefs(); if (S.plan && S.inst?.model === "bldg") { buildRoute(); renderPlan(); } if (S.stage === "inside") drawInside(); });
-$("#lang").addEventListener("change", (e) => { S.lang = e.target.value; store.set("lang", S.lang); applyLang(); fillVoices(); });
+$("#lang").addEventListener("change", (e) => { S.lang = e.target.value; store.set("lang", S.lang); applyLang(); fillVoices(); relangPlan(); });
 $("#setDlg").addEventListener("close", () => { if (S.tab === "settings") setTab("home"); });
 function applyPrefs() { document.documentElement.classList.toggle("large", S.prefs.large_text); }
 function applyLang() {

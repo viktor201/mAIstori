@@ -1,0 +1,1220 @@
+<!DOCTYPE html>
+<html lang="mk">
+<head>
+<!-- Генерирано со tools/build_static.py. Не менувај рачно: смени ги web/ и data/, па изгради повторно. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Патоказ</title>
+<meta name="description" content="Мапа на болници и државни институции во Македонија со внатрешни планови и AI водич до точниот шалтер.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2c-6 0-11 5-11 11 0 8 11 17 11 17s11-9 11-17c0-6-5-11-11-11z' fill='%23c8102e'/%3E%3Ccircle cx='16' cy='13' r='4.5' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<style>
+:root{
+  color-scheme:light dark;
+  --bg:light-dark(#ffffff,#111418);
+  --panel:light-dark(#ffffff,#171b21);
+  --soft:light-dark(#f2f3f5,#20252d);
+  --line:light-dark(#dcdfe4,#2e343d);
+  --ink:light-dark(#14171c,#eef0f3);
+  --muted:light-dark(#5a626e,#a3abb7);
+  --red:#c8102e;
+  --sign:#ffd200;
+  --signink:#14171c;
+  --ok:light-dark(#0b7a3e,#4fd08a);
+  --warn:light-dark(#9a5b00,#f2b24c);
+  --room:light-dark(#ffffff,#1d2229);
+  --corr:light-dark(#eef0f3,#262c35);
+  --wall:light-dark(#2a3038,#8b94a1);
+  font-size:16px;
+}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+:root.large{font-size:19px}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.5 "Golos Text",system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden;display:flex;flex-direction:column}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--sign);outline-offset:2px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+[hidden]{display:none!important}
+
+/* top bar */
+.top{display:flex;align-items:center;gap:12px;padding:10px max(16px,2vw);border-bottom:1px solid var(--line);background:var(--panel);z-index:1001;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink);font-weight:800;font-size:1.3rem;letter-spacing:-.01em}
+.brand svg{width:28px;height:28px}
+.brand path{fill:var(--red)}.brand circle{fill:#fff}
+.search{flex:1 1 260px}
+.search input,#roomQ{width:100%;height:44px;border:1px solid var(--line);border-radius:22px;padding:0 18px;background:var(--soft);font-size:16px}
+.prefs{position:relative;display:flex;gap:8px}
+select,.ghost{height:44px;border:1px solid var(--line);border-radius:10px;background:var(--panel);padding:0 12px}
+#prefBtn{display:flex;align-items:center;gap:6px}
+#prefBtn svg{width:20px;height:20px;fill:currentColor}
+.pop{position:absolute;right:0;top:52px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px;box-shadow:0 12px 32px rgb(0 0 0/.18);width:300px;display:grid;gap:10px;z-index:1002}
+.pop label{display:flex;gap:10px;align-items:center;min-height:32px}
+.pop input{width:20px;height:20px;accent-color:var(--red)}
+.sos{display:flex;align-items:center;gap:8px;height:44px;padding:0 14px;border-radius:10px;background:var(--red);color:#fff;text-decoration:none;font-weight:600}
+.sos b{font-size:1.15rem}
+
+/* layout */
+.shell{flex:1;display:grid;grid-template-columns:minmax(320px,420px) minmax(0,1fr);min-height:0}
+.side{overflow-y:auto;border-right:1px solid var(--line);background:var(--panel);padding:20px max(16px,1.6vw) 40px}
+.grab{display:none}
+h1{font-size:clamp(1.6rem,2.3vw,2.1rem);line-height:1.08;margin:0 0 16px;font-weight:800;letter-spacing:-.02em}
+h2{font-size:1.35rem;line-height:1.15;margin:4px 0 6px}
+h3{font-size:1rem;margin:18px 0 8px}
+.muted{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1px solid var(--line);background:var(--panel)}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chips.small{margin:0}
+.chips.small .chip{min-height:36px;font-size:.9rem;background:var(--panel);border-color:var(--line);text-align:start;padding:6px 12px;border-radius:18px}
+
+.list{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.list button{width:100%;display:grid;grid-template-columns:36px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:start;background:none;border:0;border-radius:12px;padding:10px 8px}
+.list button:hover{background:var(--soft)}
+.list .ico{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--soft);font-weight:800;color:var(--red)}
+.list b{display:block;font-weight:600;line-height:1.25}
+.list small{color:var(--muted)}
+.tag{font-size:.78rem;padding:3px 8px;border-radius:6px;background:var(--soft);color:var(--muted);white-space:nowrap}
+.tag.live{background:var(--sign);color:var(--signink)}
+.tag.demo{background:light-dark(#fff1c2,#3d3410);color:light-dark(#6b4e00,#f2d27a)}
+
+.link{background:none;border:0;padding:8px 0;color:var(--muted);min-height:44px}
+.ask{display:grid;gap:10px;margin:18px 0;padding:16px;border-radius:16px;background:var(--soft)}
+.ask label{font-weight:600;font-size:1.1rem}
+textarea{width:100%;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--panel);resize:vertical;font-size:16px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.primary{height:50px;border:0;border-radius:12px;background:var(--ink);color:var(--bg);font-weight:600;font-size:1.05rem}
+.primary:disabled{opacity:.6}
+
+/* result */
+.banner{border-radius:14px;padding:16px;margin:0 0 14px}
+.banner.sos{display:block;height:auto;background:var(--red);color:#fff}
+.banner.sos a{color:#fff;font-weight:800;font-size:1.6rem}
+.banner.note{background:light-dark(#fff1c2,#3d3410)}
+.summary{font-size:1.15rem;font-weight:600;line-height:1.35;margin:0 0 12px}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 6px}
+.fact{background:var(--soft);border-radius:12px;padding:10px 12px}
+.fact b{display:block;font-size:1.5rem;line-height:1.1}
+.fact span{font-size:.85rem;color:var(--muted)}
+.check{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.check label{display:flex;gap:10px;align-items:flex-start;padding:6px 0}
+.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--ink);flex:none}
+.check input:checked+span{text-decoration:line-through;color:var(--muted)}
+.qs{list-style:none;padding:0;display:grid;gap:8px}
+.qs button{width:100%;text-align:start;min-height:44px;border-radius:12px;border:2px solid var(--ink);background:var(--panel);padding:10px 12px;font-weight:600}
+.steps{list-style:none;margin:0;padding:0;display:grid}
+.step{display:grid;grid-template-columns:40px minmax(0,1fr);gap:12px;padding:12px 0;border-top:1px solid var(--line);cursor:pointer}
+.step:hover .num{transform:scale(1.06)}
+.num{width:36px;height:36px;border-radius:50%;background:var(--sign);color:var(--signink);font-weight:800;display:grid;place-items:center;border:2px solid var(--signink)}
+.step b{display:block;line-height:1.3}
+.where{font-weight:600}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}
+.pill{font-size:.82rem;padding:2px 8px;border-radius:6px;background:var(--soft)}
+.pill.open{color:var(--ok)}.pill.closed{color:var(--warn)}.pill.verify{background:light-dark(#fff1c2,#3d3410)}
+.docs{margin:4px 0;padding-left:18px;font-size:.95rem}
+.planb{font-size:.92rem;color:var(--muted);margin:4px 0 0}
+.planb b{display:inline;color:var(--ink)}
+.warn{padding-left:18px;color:var(--muted);font-size:.93rem}
+.src{font-size:.82rem;color:var(--muted);margin-top:18px}
+.copy{margin-top:10px}
+.senior .planb,.senior .pill.extra{display:none}
+.spinner{display:flex;gap:10px;align-items:center;padding:16px 0;color:var(--muted)}
+.spinner i{width:18px;height:18px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--ink);animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(1turn)}}
+
+/* stage */
+.stage{position:relative;min-height:0}
+.map,.indoor{position:absolute;inset:0}
+.seg{position:absolute;z-index:1000;top:14px;left:50%;transform:translateX(-50%);display:flex;background:var(--panel);border-radius:24px;padding:4px;box-shadow:0 4px 18px rgb(0 0 0/.18)}
+.seg button{border:0;background:none;height:40px;padding:0 18px;border-radius:20px;font-weight:600;white-space:nowrap}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.seg button:disabled{opacity:.45;cursor:default}
+.leaflet-container{font:inherit;background:var(--soft)}
+.map .osm{filter:saturate(.35) contrast(.95) brightness(1.04)}
+.map.dark .osm{filter:invert(1) hue-rotate(180deg) saturate(.3) brightness(.85)}
+.pin{width:34px;height:34px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);background:var(--red);border:3px solid #fff;box-shadow:0 3px 8px rgb(0 0 0/.35);display:grid;place-items:center}
+.pin i{transform:rotate(45deg);color:#fff;font-style:normal;font-weight:800;font-size:14px}
+.pin.soon{background:#fff;border-color:var(--red)}
+.pin.soon i{color:var(--red)}
+.pin.sel{background:var(--sign);border-color:var(--signink)}
+.pin.sel i{color:var(--signink)}
+.me{width:20px;height:20px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 0 0 6px rgb(26 115 232/.25)}
+.leaflet-popup-content{margin:12px 14px;font-size:.95rem}
+.leaflet-popup-content b{display:block;font-size:1rem}
+.popbtn{margin-top:8px;height:38px;padding:0 12px;border-radius:8px;border:0;background:#14171c;color:#fff;font-weight:600}
+
+/* indoor */
+.indoor{background:var(--bg);display:flex;flex-direction:column;padding:72px max(16px,2vw) 16px}
+.floorbar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.floors{display:flex;gap:6px;flex-wrap:wrap}
+.floors button{position:relative;height:44px;min-width:44px;padding:0 14px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:600}
+.floors button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.floors button.has::after{content:"";position:absolute;top:-4px;right:-4px;width:12px;height:12px;border-radius:50%;background:var(--sign);border:2px solid var(--signink)}
+#roomQ{max-width:320px;flex:1 1 200px}
+.plan{flex:1;min-height:0;display:grid;place-items:center}
+.plan svg{width:100%;height:100%;max-height:100%}
+svg .shell-rect{fill:var(--corr);stroke:var(--wall);stroke-width:4}
+svg .corr{fill:var(--corr)}
+svg .room rect{fill:var(--room);stroke:var(--wall);stroke-width:2}
+svg .room text{fill:var(--ink);font-size:15px;font-weight:500;pointer-events:none}
+svg .room{cursor:pointer}
+svg .room:hover rect{stroke-width:3.5}
+svg .k-counter rect{fill:light-dark(#e9f1ff,#1d2a3f)}
+svg .k-clinic rect{fill:light-dark(#eaf7f0,#173027)}
+svg .k-emergency rect{fill:var(--red)}
+svg .k-emergency text{fill:#fff;font-weight:800}
+svg .k-stairs rect,svg .k-elevator rect{fill:light-dark(#d9dde3,#323843)}
+svg .k-wc rect,svg .k-staff rect{fill:light-dark(#f4f5f7,#1a1e24)}
+svg .k-staff text{fill:var(--muted)}
+svg .hit rect{fill:var(--sign)!important;stroke:var(--signink);stroke-width:4}
+svg .hit text{fill:var(--signink)!important;font-weight:800}
+svg .found rect{stroke:var(--red);stroke-width:5}
+svg .route{fill:none;stroke:var(--signink);stroke-width:11;stroke-linecap:round;stroke-linejoin:round}
+svg .route2{fill:none;stroke:var(--sign);stroke-width:5;stroke-dasharray:14 12;stroke-linecap:round;stroke-linejoin:round;animation:dash 1.2s linear infinite}
+@keyframes dash{to{stroke-dashoffset:-26}}
+svg .badge circle{fill:var(--sign);stroke:var(--signink);stroke-width:3}
+svg .badge text{fill:var(--signink);font-weight:800;font-size:18px}
+svg .ent path{fill:var(--ink)}
+svg .ent text{fill:var(--ink);font-size:14px;font-weight:600}
+svg .ent.blocked path{fill:var(--muted)}
+svg .ent.blocked text{fill:var(--muted)}
+svg .xfer circle{fill:var(--ink)}
+svg .xfer text{fill:var(--bg);font-weight:800;font-size:14px}
+.roominfo{position:absolute;right:max(16px,2vw);bottom:16px;max-width:340px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;box-shadow:0 10px 28px rgb(0 0 0/.18)}
+.roominfo b{display:block}
+
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* phone: map on top, sheet below */
+@media (max-width:820px){
+  body{overflow:auto}
+  .top{gap:8px}
+  .search{order:5;flex-basis:100%}
+  .prefs{margin-left:auto}
+  .prefs .ghost{padding:0 10px}
+  .sos{padding:0 12px}
+  .sos span{display:none}
+  .shell{display:flex;flex-direction:column}
+  .stage{height:52vh;flex:none;order:-1}
+  .side{border-right:0;border-top:1px solid var(--line);overflow:visible;border-radius:18px 18px 0 0;margin-top:-14px;position:relative;z-index:1000}
+  .grab{display:block;width:44px;height:5px;border-radius:3px;background:var(--line);margin:-8px auto 12px}
+  .indoor{padding-top:64px}
+  .roominfo{left:16px;right:16px;max-width:none}
+}
+@media (max-width:440px){
+  .brand span{font-size:1.1rem}
+  #prefBtn span{display:none}
+  .seg button{padding:0 12px;font-size:.9rem}
+  select{padding:0 6px}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#" aria-label="Патоказ — почетна">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c-6 0-11 5-11 11 0 8 11 17 11 17s11-9 11-17c0-6-5-11-11-11z"/><circle cx="16" cy="13" r="4.5"/></svg>
+    <span>Патоказ</span>
+  </a>
+  <label class="search">
+    <span class="sr" data-i18n="search">Барај</span>
+    <input id="q" type="search" autocomplete="off" data-i18n-ph="searchPh" placeholder="Барај болница, институција или град">
+  </label>
+  <div class="prefs">
+    <select id="lang" aria-label="Јазик">
+      <option value="mk">МК</option>
+      <option value="sq">SQ</option>
+      <option value="en">EN</option>
+    </select>
+    <button id="prefBtn" class="ghost" aria-expanded="false" aria-controls="prefPanel"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="4.5" r="2"/><path d="M5 8.5l7 1.5 7-1.5M12 10v5m0 0l-3 6m3-6l3 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span data-i18n="access">Пристапност</span></button>
+    <div id="prefPanel" class="pop" hidden>
+      <label><input type="checkbox" id="stepFree"> <span data-i18n="stepFree">Рута без скали (лифт и рампи)</span></label>
+      <label><input type="checkbox" id="largeText"> <span data-i18n="largeText">Поголем текст</span></label>
+      <label><input type="checkbox" id="senior"> <span data-i18n="senior">Едноставен приказ за постари лица</span></label>
+    </div>
+  </div>
+  <a class="sos" href="tel:194"><b>194</b> <span data-i18n="sos">Итно? Јави се</span></a>
+</header>
+
+<main class="shell">
+  <aside class="side" id="side">
+    <div class="grab" aria-hidden="true"></div>
+
+    <section id="browse">
+      <h1 data-i18n="title">Најди го вистинскиот шалтер, од дома до врата</h1>
+      <div class="chips" role="tablist" aria-label="Категории">
+        <button class="chip on" data-cat="all" data-i18n="catAll">Сите</button>
+        <button class="chip" data-cat="hospital" data-i18n="catHospital">Болници</button>
+        <button class="chip" data-cat="health_center" data-i18n="catHealth">Здравствени домови</button>
+        <button class="chip" data-cat="administration" data-i18n="catAdmin">Државни институции</button>
+      </div>
+      <ul id="list" class="list"></ul>
+    </section>
+
+    <section id="detail" hidden>
+      <button id="back" class="link" data-i18n="back">← Сите места</button>
+      <div id="instHead"></div>
+
+      <form id="ask" class="ask">
+        <label for="msg" data-i18n="askLabel">Што треба да завршите?</label>
+        <textarea id="msg" rows="3" maxlength="2000" data-i18n-ph="askPh" placeholder="На пр. имам упат за кардиолог и треба да извадам крв"></textarea>
+        <div id="examples" class="chips small"></div>
+        <div class="row">
+          <button type="button" id="locBtn" class="ghost" data-i18n="myLoc">Мојата локација</button>
+          <span id="locText" class="muted" data-i18n="locHint">или кликнете на мапата</span>
+        </div>
+        <button id="go" class="primary" type="submit" data-i18n="go">Најди пат</button>
+      </form>
+
+      <div id="result" aria-live="polite"></div>
+    </section>
+  </aside>
+
+  <section class="stage">
+    <div class="seg" role="tablist" aria-label="Приказ">
+      <button id="tabMap" class="on" role="tab" aria-selected="true" data-i18n="tabMap">Мапа</button>
+      <button id="tabIn" role="tab" aria-selected="false" disabled data-i18n="tabIn">Внатре во зградата</button>
+    </div>
+    <div id="map" class="map" aria-label="Мапа"></div>
+    <div id="indoor" class="indoor" hidden>
+      <div class="floorbar">
+        <div id="floors" class="floors" role="tablist" aria-label="Катови"></div>
+        <input id="roomQ" type="search" data-i18n-ph="roomPh" placeholder="Барај соба или шалтер">
+      </div>
+      <div class="plan"><svg id="plan" viewBox="-44 0 1088 606" role="img" aria-label="Внатрешен план"></svg></div>
+      <div id="roomInfo" class="roominfo" hidden></div>
+    </div>
+  </section>
+</main>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script>window.PATOKAZ_DATA = {"institutions":{"kc-majka-tereza":{"id":"kc-majka-tereza","type":"hospital","name":{"mk":"Клинички центар „Мајка Тереза“","sq":"Qendra Klinike „Nënë Tereza“","en":"Mother Teresa Clinical Center"},"city":"Скопје","address":"ул. Водњанска 17, Скопје","coords":[41.9887,21.4192],"coords_verified":false,"last_updated":"2026-11-28","data_status":"demo","data_note":"ДЕМО податоци за распоред, шалтери и работно време. Пред употреба во живо, заменете ги со потврдени податоци од институцијата.","crowd_data":false,"emergency":{"room":"f0_er","entrance":"e_er","phones":["194","112"],"note":"Ургентниот центар работи 0–24. Влезот за итни случаи е од источната страна на зградата."},"access":[{"mode":"bus","text":"Градски автобус до постојката кај Клиничкиот центар (линиите проверете ги кај ЈСП Скопје). Од постојката, главниот влез е на околу 3 минути пеш."},{"mode":"car","text":"Платен паркинг кај западниот дел од комплексот. Местата за лица со попреченост се најблиску до главниот влез."},{"mode":"walk","text":"Пешачки пристап од ул. Водњанска до главниот влез."}],"entrances":[{"id":"e_main","name":"Главен влез","x":0,"y":280,"corridor_x":30,"step_free":true,"note":"Рампа десно од скалите, автоматски врати."},{"id":"e_park","name":"Влез од паркинг","x":830,"y":560,"corridor_x":830,"step_free":false,"note":"5 скали, без рампа."},{"id":"e_er","name":"Влез Итна помош","x":1000,"y":280,"corridor_x":970,"step_free":true,"note":"Само за итни случаи и возила на брза помош."}],"floors":[{"level":0,"name":"Приземје","rooms":[{"id":"f0_info","name":"Информации","kind":"info","side":"top","x":40,"w":110,"hours":{"days":[1,2,3,4,5,6,7],"open":"07:00","close":"20:00"}},{"id":"f0_s1","name":"Шалтер 1 — Прием и регистрација","kind":"counter","side":"top","x":160,"w":90,"hours":{"days":[1,2,3,4,5],"open":"07:00","close":"15:00","break":["10:00","10:30"]}},{"id":"f0_s2","name":"Шалтер 2 — Прием и регистрација","kind":"counter","side":"top","x":260,"w":90,"hours":{"days":[1,2,3,4,5],"open":"07:00","close":"15:00","break":["10:30","11:00"]}},{"id":"f0_s3","name":"Шалтер 3 — Наплата партиципација","kind":"counter","side":"top","x":360,"w":100,"hours":{"days":[1,2,3,4,5],"open":"07:00","close":"15:00","break":["11:00","11:30"]}},{"id":"f0_wc","name":"WC","kind":"wc","side":"top","x":470,"w":60},{"id":"f0_lab","name":"Лабораторија — вадење крв","kind":"clinic","side":"top","x":540,"w":180,"hours":{"days":[1,2,3,4,5],"open":"07:00","close":"10:00"}},{"id":"f0_er","name":"Итна помош (Ургентен центар)","kind":"emergency","side":"top","x":740,"w":220,"hours":{"always":true}},{"id":"f0_stairs","name":"Скали","kind":"stairs","vgroup":"A","side":"bottom","x":40,"w":80},{"id":"f0_lift","name":"Лифт","kind":"elevator","vgroup":"A","side":"bottom","x":130,"w":70},{"id":"f0_cafe","name":"Кафетерија","kind":"other","side":"bottom","x":210,"w":140,"hours":{"days":[1,2,3,4,5,6,7],"open":"07:00","close":"19:00"}},{"id":"f0_pharm","name":"Аптека","kind":"other","side":"bottom","x":360,"w":120,"hours":{"days":[1,2,3,4,5,6],"open":"07:00","close":"20:00"}},{"id":"f0_rtg","name":"Рендген","kind":"clinic","side":"bottom","x":490,"w":180,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f0_wait","name":"Чекална","kind":"waiting","side":"bottom","x":680,"w":120},{"id":"f0_store","name":"Магацин","kind":"staff","side":"bottom","x":870,"w":90}]},{"level":1,"name":"Прв кат","rooms":[{"id":"f1_amb101","name":"Амбуланта 101 — Интерна медицина","kind":"clinic","side":"top","x":40,"w":200,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f1_amb102","name":"Амбуланта 102 — Кардиологија","kind":"clinic","side":"top","x":250,"w":200,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f1_ekg","name":"ЕКГ кабинет 103","kind":"clinic","side":"top","x":460,"w":140,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"13:00"}},{"id":"f1_wc","name":"WC","kind":"wc","side":"top","x":610,"w":60},{"id":"f1_amb104","name":"Амбуланта 104 — Ендокринологија","kind":"clinic","side":"top","x":680,"w":280,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f1_stairs","name":"Скали","kind":"stairs","vgroup":"A","side":"bottom","x":40,"w":80},{"id":"f1_lift","name":"Лифт","kind":"elevator","vgroup":"A","side":"bottom","x":130,"w":70},{"id":"f1_wait","name":"Чекална","kind":"waiting","side":"bottom","x":210,"w":200},{"id":"f1_s5","name":"Шалтер 5 — Закажување контроли","kind":"counter","side":"bottom","x":420,"w":140,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00","break":["10:00","10:30"]}},{"id":"f1_s6","name":"Шалтер 6 — Медицинска документација","kind":"counter","side":"bottom","x":570,"w":150,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00","break":["11:00","11:30"]}},{"id":"f1_nurse","name":"Главна сестра","kind":"staff","side":"bottom","x":730,"w":230}]},{"level":2,"name":"Втор кат","rooms":[{"id":"f2_amb201","name":"Амбуланта 201 — Хирургија","kind":"clinic","side":"top","x":40,"w":220,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f2_amb202","name":"Амбуланта 202 — Ортопедија","kind":"clinic","side":"top","x":270,"w":220,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f2_amb203","name":"Амбуланта 203 — Неврологија","kind":"clinic","side":"top","x":500,"w":220,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"14:00"}},{"id":"f2_wc","name":"WC","kind":"wc","side":"top","x":730,"w":60},{"id":"f2_comm","name":"Лекарска комисија","kind":"office","side":"top","x":800,"w":160,"hours":{"days":[2,4],"open":"09:00","close":"12:00"}},{"id":"f2_stairs","name":"Скали","kind":"stairs","vgroup":"A","side":"bottom","x":40,"w":80},{"id":"f2_lift","name":"Лифт","kind":"elevator","vgroup":"A","side":"bottom","x":130,"w":70},{"id":"f2_wait","name":"Чекална","kind":"waiting","side":"bottom","x":210,"w":250},{"id":"f2_admin","name":"Управа и архива","kind":"staff","side":"bottom","x":470,"w":490}]}],"services":[{"id":"specijalisticki-pregled","name":"Специјалистички преглед со е-упат","keywords":["упат","преглед","специјалист","интернист","кардиолог","срце","ендокрин","тироид","хирург","ортопед","коска","колено","невролог","referral","specialist","appointment","check-up","udhëzim","specialist","kontroll mjekësore","vizitë"],"needs_verification":true,"steps":[{"phase":0,"task":"Прием и регистрација","rooms":["f0_s1","f0_s2"],"documents":["Лична карта","Е-упат од матичен лекар (број или печатена копија)"],"cost":"0 ден.","minutes":15,"plan_b":"Ако Шалтер 1 е на пауза, одете на Шалтер 2 (паузите се во различно време)."},{"phase":0,"task":"Плаќање партиципација (ако не сте ослободени)","rooms":["f0_s3"],"documents":["Потврда за регистрација од шалтерот"],"cost":null,"where_to_pay":"Шалтер 3, готовина или картичка","minutes":10,"plan_b":"Ако шалтерот е затворен, прашајте на Информации каде може да се плати истиот ден."},{"phase":1,"task":"Преглед кај специјалист","rooms":["f1_amb101"],"room_by_keyword":{"кардиолог":"f1_amb102","срце":"f1_amb102","ендокрин":"f1_amb104","тироид":"f1_amb104","хирург":"f2_amb201","ортопед":"f2_amb202","коска":"f2_amb202","колено":"f2_amb202","невролог":"f2_amb203","интернист":"f1_amb101","интерна":"f1_amb101"},"ask_if_unknown":"Кај кој специјалист имате упат (на пр. кардиолог, ортопед, невролог)?","documents":["Лична карта","Е-упат","Претходни наоди, ако имате"],"cost":"0 ден.","minutes":30,"plan_b":"Термин за контрола закажете на Шалтер 5 или преку Мој термин (mojtermin.mk)."}]},{"id":"laboratorija","name":"Лабораториски анализи (вадење крв)","keywords":["крв","лаборатор","анализ","крвна слика","blood","lab","test","gjak","analiza","laborator"],"needs_verification":true,"steps":[{"phase":0,"task":"Прием и регистрација","rooms":["f0_s1","f0_s2"],"documents":["Лична карта","Е-упат за лабораторија"],"cost":"0 ден.","minutes":15,"plan_b":"Ако Шалтер 1 е на пауза, одете на Шалтер 2."},{"phase":1,"task":"Вадење крв","rooms":["f0_lab"],"documents":["Лична карта","Е-упат"],"cost":null,"where_to_pay":"Шалтер 3, ако се плаќа партиципација","minutes":20,"processing_time":"Резултатите се подигаат на Шалтер 6 (рокот проверете го на шалтерот).","plan_b":"Лабораторијата прима само наутро. Ако задоцните, дојдете следниот работен ден до 10:00.","notes":"Прашајте го вашиот лекар дали треба да дојдете на гладно."}]},{"id":"rendgen","name":"Рендген снимање","keywords":["рендген","снимање","снимка","x-ray","xray","rentgen","radiograf"],"needs_verification":true,"steps":[{"phase":0,"task":"Прием и регистрација","rooms":["f0_s1","f0_s2"],"documents":["Лична карта","Е-упат за рендген"],"cost":"0 ден.","minutes":15,"plan_b":"Ако Шалтер 1 е на пауза, одете на Шалтер 2."},{"phase":0,"task":"Плаќање партиципација (ако не сте ослободени)","rooms":["f0_s3"],"documents":["Потврда за регистрација"],"cost":null,"where_to_pay":"Шалтер 3, готовина или картичка","minutes":10,"plan_b":"Прашајте на Информации ако Шалтер 3 е затворен."},{"phase":1,"task":"Рендген снимање","rooms":["f0_rtg"],"documents":["Лична карта","Е-упат","Потврда за платена партиципација"],"cost":null,"minutes":25,"processing_time":"Наодот го добивате истиот ден или го подигате на Шалтер 6.","plan_b":"Ако има голем ред, прашајте дали може термин за друг ден."}]},{"id":"medicinska-dokumentacija","name":"Копија од медицинска документација или отпусна листа","keywords":["документац","отпусна","копија","историја на болест","наод","резултат","medical record","discharge","dokumentacion","fletëdalje"],"needs_verification":true,"steps":[{"phase":1,"task":"Барање за копија од документација","rooms":["f1_s6"],"documents":["Лична карта","За друго лице: полномошно (овластување)"],"cost":null,"minutes":15,"processing_time":"Рокот за издавање проверете го на шалтерот.","plan_b":"Ако шалтерот е затворен, прашајте на Информации во приземје."}]},{"id":"boleduvanje","name":"Специјалистички извештај за боледување","keywords":["боледување","дознака","отсуство","потврда за работа","sick leave","sick note","pushim mjekësor","raport mjekësor"],"needs_verification":true,"explain":"Дознаката за боледување ја издава вашиот матичен лекар. Болницата ви дава специјалистички извештај што го носите кај матичниот лекар.","steps":[{"phase":1,"task":"Подигање специјалистички извештај","rooms":["f1_s6"],"documents":["Лична карта","Отпусна листа или наод од прегледот"],"cost":"0 ден.","minutes":15,"processing_time":null,"plan_b":"Ако извештајот не е готов, побарајте да ви го испратат до матичниот лекар."},{"phase":2,"task":"Кај матичниот лекар: барање дознака","rooms":[],"outside":"Вашиот матичен лекар (надвор од болницата)","documents":["Лична карта","Специјалистички извештај"],"cost":"0 ден.","minutes":20,"plan_b":"Закажете термин кај матичниот лекар преку Мој термин (mojtermin.mk)."}]},{"id":"kontrola","name":"Закажување контролен преглед","keywords":["контрола","закаж","термин","follow-up","schedule","kontroll","termin"],"needs_verification":true,"steps":[{"phase":1,"task":"Закажување контрола","rooms":["f1_s5"],"documents":["Лична карта","Наод со препорака за контрола"],"cost":"0 ден.","minutes":10,"plan_b":"Термин може да се закаже и преку Мој термин (mojtermin.mk) со нов е-упат."}]}]},"mvr-skopje":{"id":"mvr-skopje","type":"administration","name":{"mk":"МВР — Шалтер сала за лични документи, Скопје","sq":"MPB — Salla e sporteleve për dokumente personale, Shkup","en":"Ministry of Interior — Personal documents hall, Skopje"},"city":"Скопје","address":"Скопје (адресата да се потврди)","coords":[41.9961,21.4318],"coords_verified":false,"last_updated":"2026-10-15","data_status":"demo","data_note":"ДЕМО податоци за распоред, шалтери, цени и работно време. Пред употреба во живо, заменете ги со потврдени податоци од МВР.","crowd_data":false,"eservice":"https://uslugi.gov.mk","access":[{"mode":"bus","text":"Градски автобус до центарот на градот (линиите проверете ги кај ЈСП Скопје), потоа пеш до главниот влез."},{"mode":"car","text":"Паркингот во близина е ограничен. Подобро дојдете со автобус или пеш."},{"mode":"walk","text":"Главниот влез е од улицата, страничниот влез со рампа е од источната страна."}],"entrances":[{"id":"e_main","name":"Главен влез","x":0,"y":280,"corridor_x":30,"step_free":false,"note":"4 скали."},{"id":"e_ramp","name":"Страничен влез со рампа","x":1000,"y":280,"corridor_x":970,"step_free":true,"note":"Рампа и звонче за помош."}],"floors":[{"level":0,"name":"Приземје","rooms":[{"id":"m0_info","name":"Информации и реден број","kind":"info","side":"top","x":40,"w":140,"hours":{"days":[1,2,3,4,5],"open":"07:30","close":"15:30"}},{"id":"m0_s1","name":"Шалтер 1 — Лична карта","kind":"counter","side":"top","x":190,"w":120,"hours":{"days":[1,2,3,4,5],"open":"07:30","close":"15:30","break":["11:00","11:30"]}},{"id":"m0_s2","name":"Шалтер 2 — Пасош","kind":"counter","side":"top","x":320,"w":120,"hours":{"days":[1,2,3,4,5],"open":"07:30","close":"15:30","break":["11:30","12:00"]}},{"id":"m0_s3","name":"Шалтер 3 — Возачка дозвола","kind":"counter","side":"top","x":450,"w":120,"hours":{"days":[1,2,3,4,5],"open":"07:30","close":"15:30","break":["11:00","11:30"]}},{"id":"m0_s4","name":"Шалтер 4 — Уплати","kind":"counter","side":"top","x":580,"w":140,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"15:00"}},{"id":"m0_wc","name":"WC","kind":"wc","side":"top","x":730,"w":60},{"id":"m0_s5","name":"Шалтер 5 — Подигање документи","kind":"counter","side":"top","x":800,"w":160,"hours":{"days":[1,2,3,4,5],"open":"07:30","close":"15:30","break":["12:00","12:30"]}},{"id":"m0_stairs","name":"Скали","kind":"stairs","vgroup":"A","side":"bottom","x":40,"w":80},{"id":"m0_lift","name":"Лифт","kind":"elevator","vgroup":"A","side":"bottom","x":130,"w":70},{"id":"m0_wait","name":"Чекална","kind":"waiting","side":"bottom","x":210,"w":380},{"id":"m0_copy","name":"Фотокопир","kind":"other","side":"bottom","x":600,"w":100},{"id":"m0_s6","name":"Шалтер 6 — Живеалиште","kind":"counter","side":"bottom","x":710,"w":250,"hours":{"days":[1,2,3,4,5],"open":"07:30","close":"15:30","break":["10:30","11:00"]}}]},{"level":1,"name":"Прв кат","rooms":[{"id":"m1_s7","name":"Шалтер 7 — Уверенија","kind":"counter","side":"top","x":40,"w":220,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"15:00"}},{"id":"m1_s8","name":"Шалтер 8 — Регистрација на возила","kind":"counter","side":"top","x":270,"w":260,"hours":{"days":[1,2,3,4,5],"open":"08:00","close":"15:00","break":["11:00","11:30"]}},{"id":"m1_wc","name":"WC","kind":"wc","side":"top","x":540,"w":60},{"id":"m1_head","name":"Раководител на шалтер сала","kind":"office","side":"top","x":610,"w":350,"hours":{"days":[1,3,5],"open":"10:00","close":"13:00"}},{"id":"m1_stairs","name":"Скали","kind":"stairs","vgroup":"A","side":"bottom","x":40,"w":80},{"id":"m1_lift","name":"Лифт","kind":"elevator","vgroup":"A","side":"bottom","x":130,"w":70},{"id":"m1_wait","name":"Чекална","kind":"waiting","side":"bottom","x":210,"w":400},{"id":"m1_archive","name":"Архива","kind":"staff","side":"bottom","x":620,"w":340}]}],"services":[{"id":"licna-karta","name":"Нова лична карта","keywords":["лична карта","лична","личната","id card","identity card","letërnjoftim","leternjoftim","karta e identitetit"],"needs_verification":true,"steps":[{"phase":0,"task":"Реден број на Информации","rooms":["m0_info"],"documents":[],"cost":"0 ден.","minutes":5,"plan_b":"Ако нема редни броеви, проверете дали може да закажете термин преку uslugi.gov.mk."},{"phase":0,"task":"Уплата на административна такса","rooms":["m0_s4"],"documents":["Лична карта (старата)"],"cost":null,"where_to_pay":"Шалтер 4 или во банка/пошта со уплатница","minutes":10,"plan_b":"Уплатата може да се направи и во банка или пошта пред да дојдете."},{"phase":1,"task":"Поднесување барање (фотографирање, потпис, отпечатоци)","rooms":["m0_s1"],"documents":["Стара лична карта (или потврда за изгубена)","Доказ за уплата"],"cost":null,"minutes":20,"processing_time":"Рокот за изработка проверете го на шалтерот.","plan_b":"Ако Шалтер 1 е на пауза, почекајте во чекалната. Пауза е 11:00–11:30."},{"phase":3,"task":"Подигање на личната карта (при следна посета)","rooms":["m0_s5"],"documents":["Потврда за поднесено барање","Стара лична карта"],"cost":"0 ден.","minutes":10,"plan_b":"Ако некој друг ја подига, потребно е полномошно."}]},{"id":"pasos","name":"Нов пасош","keywords":["пасош","патна исправа","passport","pasaport","pasaportë"],"needs_verification":true,"steps":[{"phase":0,"task":"Реден број на Информации","rooms":["m0_info"],"documents":[],"cost":"0 ден.","minutes":5,"plan_b":"Проверете дали може да закажете термин преку uslugi.gov.mk."},{"phase":0,"task":"Уплата на административна такса","rooms":["m0_s4"],"documents":["Лична карта"],"cost":null,"where_to_pay":"Шалтер 4 или во банка/пошта со уплатница","minutes":10,"plan_b":"Уплатата може да се направи и во банка или пошта."},{"phase":1,"task":"Поднесување барање за пасош","rooms":["m0_s2"],"documents":["Лична карта","Стар пасош, ако имате","Доказ за уплата"],"cost":null,"minutes":20,"processing_time":"Рокот за изработка проверете го на шалтерот.","plan_b":"Ако Шалтер 2 е на пауза (11:30–12:00), почекајте во чекалната."},{"phase":3,"task":"Подигање на пасошот (при следна посета)","rooms":["m0_s5"],"documents":["Потврда за поднесено барање","Лична карта"],"cost":"0 ден.","minutes":10,"plan_b":"За малолетни лица потребно е присуство на родител."}]},{"id":"vozacka","name":"Замена или продолжување на возачка дозвола","keywords":["возачка","дозвола за возење","driving licence","driver's license","driving license","patentë","patente"],"needs_verification":true,"steps":[{"phase":0,"task":"Реден број на Информации","rooms":["m0_info"],"documents":[],"cost":"0 ден.","minutes":5,"plan_b":"Проверете на uslugi.gov.mk дали услугата има е-закажување."},{"phase":0,"task":"Уплата на административна такса","rooms":["m0_s4"],"documents":["Лична карта"],"cost":null,"where_to_pay":"Шалтер 4 или во банка/пошта","minutes":10,"plan_b":"Уплатата може да се направи и во банка или пошта."},{"phase":1,"task":"Поднесување барање","rooms":["m0_s3"],"documents":["Лична карта","Стара возачка дозвола","Лекарско уверение, ако е потребно за вашата категорија","Доказ за уплата"],"cost":null,"minutes":20,"processing_time":"Рокот проверете го на шалтерот.","plan_b":"Пауза на Шалтер 3 е 11:00–11:30."}]},{"id":"zivealiste","name":"Пријава или промена на живеалиште","keywords":["живеалиште","адреса","престојувалиште","пријава на адреса","address","residence","vendbanim","adresë"],"needs_verification":true,"steps":[{"phase":0,"task":"Реден број на Информации","rooms":["m0_info"],"documents":[],"cost":"0 ден.","minutes":5,"plan_b":"Проверете на uslugi.gov.mk."},{"phase":1,"task":"Пријава на живеалиште","rooms":["m0_s6"],"documents":["Лична карта","Доказ за станот (имотен лист или договор за закуп)"],"cost":null,"minutes":15,"plan_b":"Пауза на Шалтер 6 е 10:30–11:00."}]},{"id":"uverenie","name":"Уверение за државјанство","keywords":["уверение","државјанство","citizenship","certificate","certifikatë","shtetësi"],"needs_verification":true,"steps":[{"phase":1,"task":"Барање уверение за државјанство","rooms":["m1_s7"],"documents":["Лична карта"],"cost":null,"where_to_pay":"Шалтер 4 во приземје","minutes":15,"processing_time":"Рокот проверете го на шалтерот.","plan_b":"Проверете дали уверението може да се добие електронски преку uslugi.gov.mk."}]},{"id":"registracija","name":"Регистрација на возило","keywords":["регистрација","возило","автомобил","кола","vehicle registration","car registration","regjistrim","automjet","veturë"],"needs_verification":true,"steps":[{"phase":1,"task":"Регистрација на возило","rooms":["m1_s8"],"documents":["Лична карта","Сообраќајна дозвола","Полиса за осигурување","Потврда за технички преглед"],"cost":null,"minutes":25,"plan_b":"Регистрацијата често може да се заврши и во станица за технички преглед."}]}]}},"pins":[{"id":"gob-8-septemvri","type":"hospital","name":{"mk":"Градска општа болница „8 Септември“","sq":"Spitali i Përgjithshëm i Qytetit „8 Shtatori“","en":"City General Hospital \"8 September\""},"city":"Скопје","coords":[41.9985,21.3925]},{"id":"zd-skopje","type":"health_center","name":{"mk":"ЈЗУ Здравствен дом Скопје","sq":"IPSh Shtëpia e Shëndetit Shkup","en":"Skopje Health Center"},"city":"Скопје","coords":[41.9975,21.4255]},{"id":"kb-bitola","type":"hospital","name":{"mk":"Клиничка болница Битола","sq":"Spitali Klinik Manastir","en":"Bitola Clinical Hospital"},"city":"Битола","coords":[41.0297,21.3292]},{"id":"kb-tetovo","type":"hospital","name":{"mk":"Клиничка болница Тетово","sq":"Spitali Klinik Tetovë","en":"Tetovo Clinical Hospital"},"city":"Тетово","coords":[42.0069,20.9715]},{"id":"ob-ohrid","type":"hospital","name":{"mk":"ЈЗУ Општа болница Охрид","sq":"Spitali i Përgjithshëm Ohër","en":"Ohrid General Hospital"},"city":"Охрид","coords":[41.1172,20.8016]},{"id":"kb-stip","type":"hospital","name":{"mk":"Клиничка болница Штип","sq":"Spitali Klinik Shtip","en":"Štip Clinical Hospital"},"city":"Штип","coords":[41.74,22.193]},{"id":"mvr-tetovo","type":"administration","name":{"mk":"МВР — Шалтер сала Тетово","sq":"MPB — Salla e sporteleve Tetovë","en":"Ministry of Interior — Tetovo service hall"},"city":"Тетово","coords":[42.01,20.97]}]};</script>
+<script type="module">
+// ----- util.js -----
+// Безбедно вметнување текст во HTML/SVG.
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ----- i18n.js -----
+// Текстови на интерфејсот (македонски, албански, англиски).
+const T = {
+  mk: {
+    search: "Барај", searchPh: "Барај болница, институција или град", access: "Пристапност",
+    stepFree: "Рута без скали (лифт и рампи)", largeText: "Поголем текст", senior: "Едноставен приказ за постари лица",
+    sos: "Итно? Јави се", title: "Најди го вистинскиот шалтер, од дома до врата",
+    catAll: "Сите", catHospital: "Болници", catHealth: "Здравствени домови", catAdmin: "Државни институции",
+    back: "← Сите места", askLabel: "Што треба да завршите?", askPh: "На пр. имам упат за кардиолог и треба да извадам крв",
+    myLoc: "Мојата локација", locHint: "или кликнете на мапата", locSet: "Локацијата е поставена", locFail: "Не може да се земе локацијата. Кликнете на мапата.",
+    go: "Најди пат", tabMap: "Мапа", tabIn: "Внатре во зградата", roomPh: "Барај соба или шалтер",
+    indoor: "Внатрешен план", soon: "Планот наскоро", demo: "Демо податоци", updated: "Ажурирано",
+    services: "Услуги", openIndoor: "Види внатре", thinking: "Патоказ ја подготвува рутата…",
+    emergency: "Итен случај", call: "Јавете се веднаш", checklist: "Пред да тргнеш", questions: "Кратко прашање",
+    steps: "Чекори", warnings: "Внимание", estimate: "вкупно (груба проценка)", estimateOk: "вкупно",
+    noEstimate: "без проценка", howToGet: "До зградата", entrance: "влез", directions: "Насоки во Google Maps",
+    floor: "Кат", ground: "Приземје", docs: "Понесете", cost: "Цена", pay: "Плаќање", processing: "Рок",
+    planB: "План Б", verify: "Да се провери", openNow: "Отворено сега", closedNow: "Затворено / пауза", noHours: "Нема работно време",
+    stepFreeOk: "Без скали", srcClaude: "Одговор од Claude", srcLocal: "Локален режим (без AI)", srcSafety: "Безбедносна проверка",
+    copy: "Копирај ја листата", copied: "Копирано", error: "Нешто тргна наопаку. Обидете се повторно.",
+    you: "Вие сте тука", hours: "Работно време", lift: "Лифт до кат", stairs: "Скали до кат", walk: "пеш", bus: "автобус", car: "автомобил",
+    examples: ["Имам упат за кардиолог", "Треба да извадам крв и да закажам контрола", "Ми треба отпусна листа"],
+    examplesAdmin: ["Сакам нова лична карта", "Треба да ја продолжам возачката", "Пријава на нова адреса"],
+    min: "мин", placesCount: (n) => `${n} места`, noResults: "Нема резултати.",
+  },
+  sq: {
+    search: "Kërko", searchPh: "Kërko spital, institucion ose qytet", access: "Qasshmëria",
+    stepFree: "Rrugë pa shkallë (ashensor dhe rampa)", largeText: "Tekst më i madh", senior: "Pamje e thjeshtë për të moshuarit",
+    sos: "Urgjencë? Telefononi", title: "Gjeni sportelin e duhur, nga shtëpia deri te dera",
+    catAll: "Të gjitha", catHospital: "Spitale", catHealth: "Shtëpi të shëndetit", catAdmin: "Institucione shtetërore",
+    back: "← Të gjitha vendet", askLabel: "Çfarë duhet të kryeni?", askPh: "P.sh. kam udhëzim për kardiolog dhe duhet të jap gjak",
+    myLoc: "Vendndodhja ime", locHint: "ose klikoni në hartë", locSet: "Vendndodhja u caktua", locFail: "Vendndodhja nuk u gjet. Klikoni në hartë.",
+    go: "Gjej rrugën", tabMap: "Harta", tabIn: "Brenda ndërtesës", roomPh: "Kërko dhomë ose sportel",
+    indoor: "Plani i brendshëm", soon: "Plani së shpejti", demo: "Të dhëna demo", updated: "Përditësuar",
+    services: "Shërbime", openIndoor: "Shiko brenda", thinking: "Patokaz po përgatit rrugën…",
+    emergency: "Rast urgjent", call: "Telefononi menjëherë", checklist: "Para se të nisesh", questions: "Pyetje e shkurtër",
+    steps: "Hapat", warnings: "Kujdes", estimate: "gjithsej (vlerësim i përafërt)", estimateOk: "gjithsej",
+    noEstimate: "pa vlerësim", howToGet: "Deri te ndërtesa", entrance: "hyrja", directions: "Udhëzime në Google Maps",
+    floor: "Kati", ground: "Përdhesa", docs: "Merrni me vete", cost: "Çmimi", pay: "Pagesa", processing: "Afati",
+    planB: "Plani B", verify: "Duhet verifikuar", openNow: "Hapur tani", closedNow: "Mbyllur / pushim", noHours: "Pa orar pune",
+    stepFreeOk: "Pa shkallë", srcClaude: "Përgjigje nga Claude", srcLocal: "Modalitet lokal (pa AI)", srcSafety: "Kontroll sigurie",
+    copy: "Kopjo listën", copied: "U kopjua", error: "Diçka shkoi keq. Provoni përsëri.",
+    you: "Ju jeni këtu", hours: "Orari", lift: "Ashensor deri në katin", stairs: "Shkallë deri në katin", walk: "në këmbë", bus: "autobus", car: "makinë",
+    examples: ["Kam udhëzim për kardiolog", "Duhet të jap gjak dhe të caktoj kontroll", "Më duhet fletëdalja"],
+    examplesAdmin: ["Dua letërnjoftim të ri", "Duhet të vazhdoj patentën", "Regjistrim i adresës së re"],
+    min: "min", placesCount: (n) => `${n} vende`, noResults: "Nuk ka rezultate.",
+  },
+  en: {
+    search: "Search", searchPh: "Search a hospital, institution or city", access: "Accessibility",
+    stepFree: "Step-free route (lifts and ramps)", largeText: "Larger text", senior: "Simple view for older people",
+    sos: "Emergency? Call", title: "Find the right counter, from your door to theirs",
+    catAll: "All", catHospital: "Hospitals", catHealth: "Health centres", catAdmin: "Government offices",
+    back: "← All places", askLabel: "What do you need to get done?", askPh: "E.g. I have a referral to a cardiologist and need a blood test",
+    myLoc: "My location", locHint: "or click the map", locSet: "Location set", locFail: "Couldn't get your location. Click the map instead.",
+    go: "Find the way", tabMap: "Map", tabIn: "Inside the building", roomPh: "Search a room or counter",
+    indoor: "Indoor plan", soon: "Plan coming soon", demo: "Demo data", updated: "Updated",
+    services: "Services", openIndoor: "See inside", thinking: "Patokaz is preparing your route…",
+    emergency: "Emergency", call: "Call now", checklist: "Before you leave", questions: "Quick question",
+    steps: "Steps", warnings: "Please note", estimate: "in total (rough estimate)", estimateOk: "in total",
+    noEstimate: "no estimate", howToGet: "Getting there", entrance: "entrance", directions: "Directions in Google Maps",
+    floor: "Floor", ground: "Ground floor", docs: "Bring", cost: "Cost", pay: "Payment", processing: "Processing time",
+    planB: "Plan B", verify: "To verify", openNow: "Open now", closedNow: "Closed / on break", noHours: "No opening hours",
+    stepFreeOk: "Step-free", srcClaude: "Answer from Claude", srcLocal: "Offline mode (no AI)", srcSafety: "Safety check",
+    copy: "Copy the checklist", copied: "Copied", error: "Something went wrong. Please try again.",
+    you: "You are here", hours: "Opening hours", lift: "Lift to floor", stairs: "Stairs to floor", walk: "on foot", bus: "bus", car: "car",
+    examples: ["I have a referral to a cardiologist", "I need a blood test and a follow-up", "I need my discharge letter"],
+    examplesAdmin: ["I need a new ID card", "I need to renew my driving licence", "Register a new address"],
+    min: "min", placesCount: (n) => `${n} places`, noResults: "No results.",
+  },
+};
+
+// ----- indoor.js -----
+// Внатрешен план: граф на ходници, скали, лифтови и влезови + цртање во SVG.
+// Секоја соба има "врата" на ходникот; ходникот е хоризонтална лента по средината на катот.
+
+const W = 1000, H = 560, TOP = 250, BOT = 310, CY = 280;
+
+const doorOf = (r) => ({ x: r.x + r.w / 2, y: r.side === "top" ? TOP : BOT });
+
+function buildGraph(inst, stepFree) {
+  const nodes = new Map(), adj = new Map();
+  const add = (id, n) => { nodes.set(id, n); adj.set(id, []); };
+  const link = (a, b, w, kind = "walk") => { adj.get(a).push({ to: b, w, kind }); adj.get(b).push({ to: a, w, kind }); };
+
+  for (const f of inst.floors) {
+    const xs = new Set(f.rooms.map((r) => doorOf(r).x));
+    if (f.level === 0) inst.entrances.forEach((e) => xs.add(e.corridor_x));
+    const sorted = [...xs].sort((a, b) => a - b);
+    sorted.forEach((x) => add(`c${f.level}_${x}`, { floor: f.level, x, y: CY }));
+    sorted.slice(1).forEach((x, i) => link(`c${f.level}_${sorted[i]}`, `c${f.level}_${x}`, x - sorted[i]));
+    for (const r of f.rooms) {
+      const d = doorOf(r);
+      add(r.id, { floor: f.level, x: d.x, y: d.y, room: r });
+      link(r.id, `c${f.level}_${d.x}`, 30);
+    }
+  }
+  for (const e of inst.entrances) {
+    if (stepFree && !e.step_free) continue;
+    add(e.id, { floor: 0, x: e.x, y: e.y, entrance: e });
+    link(e.id, `c0_${e.corridor_x}`, Math.hypot(e.x - e.corridor_x, e.y - CY));
+  }
+  // вертикални врски: иста vgroup + ист тип на соседни катови
+  const groups = {};
+  inst.floors.forEach((f) => f.rooms.filter((r) => r.vgroup).forEach((r) => {
+    (groups[`${r.kind}:${r.vgroup}`] ||= []).push({ id: r.id, level: f.level });
+  }));
+  for (const [key, list] of Object.entries(groups)) {
+    const stairs = key.startsWith("stairs");
+    if (stairs && stepFree) continue;
+    list.sort((a, b) => a.level - b.level);
+    list.slice(1).forEach((n, i) => link(list[i].id, n.id, stairs ? 120 : 160, stairs ? "stairs" : "elevator"));
+  }
+  return { nodes, adj };
+}
+
+function dijkstra(g, from, to) {
+  const dist = new Map([[from, 0]]), prev = new Map(), done = new Set();
+  while (true) {
+    let u = null, best = Infinity;
+    for (const [k, d] of dist) if (!done.has(k) && d < best) { best = d; u = k; }
+    if (u === null) return null;
+    if (u === to) break;
+    done.add(u);
+    for (const e of g.adj.get(u) || []) {
+      const nd = best + e.w;
+      if (nd < (dist.get(e.to) ?? Infinity)) { dist.set(e.to, nd); prev.set(e.to, { id: u, kind: e.kind }); }
+    }
+  }
+  const path = [{ id: to, kind: "walk" }];
+  for (let p = prev.get(to); p; p = prev.get(p.id)) path.unshift({ id: p.id, kind: p.kind });
+  return path;
+}
+
+// Рута низ сите чекори: влез → чекор 1 → чекор 2 → ...
+function routeThrough(inst, entranceId, stopIds, stepFree) {
+  const g = buildGraph(inst, stepFree);
+  const ids = [entranceId, ...stopIds].filter((id) => g.nodes.has(id));
+  const out = [];
+  for (let i = 1; i < ids.length; i++) {
+    const p = dijkstra(g, ids[i - 1], ids[i]);
+    if (p) out.push(...(out.length ? p.slice(1) : p));
+  }
+  return out.map((p) => ({ ...p, ...g.nodes.get(p.id) }));
+}
+
+function pickEntrance(inst, name, stepFree, firstStop) {
+  const ok = inst.entrances.filter((e) => e.step_free || !stepFree);
+  const byName = ok.find((e) => name && (e.name === name || name.includes(e.name) || e.name.includes(name)));
+  if (byName) return byName;
+  const er = inst.emergency?.entrance;
+  const pool = ok.filter((e) => e.id !== er);
+  const list = pool.length ? pool : ok;
+  if (!firstStop) return list[0];
+  return list.reduce((a, b) => (Math.abs(b.corridor_x - firstStop.x) < Math.abs(a.corridor_x - firstStop.x) ? b : a));
+}
+
+function wrap(text, maxChars) {
+  const words = String(text).split(/\s+/), lines = [];
+  let cur = "";
+  for (const w of words) {
+    if ((cur + " " + w).trim().length > maxChars && cur) { lines.push(cur); cur = w; } else cur = (cur + " " + w).trim();
+  }
+  if (cur) lines.push(cur);
+  return lines.slice(0, 4);
+}
+
+// Цртање на еден кат. route: резултат од routeThrough; stops: [{id, n}]
+function drawFloor(svg, inst, level, { route = [], stops = [], found = null, stepFree = false, t }) {
+  const floor = inst.floors.find((f) => f.level === level);
+  const hit = new Map(stops.map((s) => [s.id, s.n]));
+  let html = `<rect class="shell-rect" x="4" y="24" width="${W - 8}" height="${H - 48}" rx="14"/>`;
+  html += `<rect class="corr" x="4" y="${TOP}" width="${W - 8}" height="${BOT - TOP}"/>`;
+  for (const r of floor.rooms) {
+    const y = r.side === "top" ? 30 : BOT, h = r.side === "top" ? TOP - 30 : H - 30 - BOT;
+    // наслов (на пр. „Шалтер 1“) + опис со помали букви (на пр. „Прием и регистрација“)
+    const [head, ...rest] = r.name.split(" — ");
+    const big = r.w < 120 ? 14 : 15, small = 12.5;
+    const lines = [
+      ...wrap(head, Math.max(3, Math.floor((r.w - 10) / (big * 0.56)))).map((s) => [s, big, 1]),
+      ...(rest.length ? wrap(rest.join(" — "), Math.max(4, Math.floor((r.w - 10) / (small * 0.55)))).map((s) => [s, small, 0]) : []),
+    ];
+    const cx = r.x + r.w / 2;
+    let ty = y + h / 2 - (lines.length - 1) * 8.5 + 5;
+    const cls = `room k-${r.kind}${hit.has(r.id) ? " hit" : ""}${found === r.id ? " found" : ""}`;
+    html += `<g class="${cls}" data-id="${esc(r.id)}" tabindex="0" role="button" aria-label="${esc(r.name)}">
+      <rect x="${r.x}" y="${y}" width="${r.w}" height="${h}" rx="6"/>
+      <text text-anchor="middle">${lines.map(([s, size, bold], i) => `<tspan x="${cx}" y="${ty + i * 17}" style="font-size:${size}px;font-weight:${bold ? 600 : 400}">${esc(s)}</tspan>`).join("")}</text>
+    </g>`;
+  }
+  if (level === 0) {
+    // влезовите се цртаат надвор од ѕидот, за натписот да не ги покрива собите и бројките
+    for (const e of inst.entrances) {
+      const cls = `ent${stepFree && !e.step_free ? " blocked" : ""}`;
+      let arrow, label;
+      if (e.y >= H) {
+        arrow = `M${e.x - 14} ${H + 10} L${e.x + 14} ${H + 10} L${e.x} ${H - 12}Z`;
+        label = `<text x="${e.x}" y="${H + 32}" text-anchor="middle">${esc(e.name)}</text>`;
+      } else {
+        const west = e.x <= 0, ax = west ? -34 : W + 34, tip = west ? -6 : W + 6;
+        arrow = `M${ax} ${e.y - 14} L${ax} ${e.y + 14} L${tip} ${e.y}Z`;
+        label = `<text transform="translate(${west ? -18 : W + 26} ${e.y - 24}) rotate(-90)" text-anchor="start">${esc(e.name)}</text>`;
+      }
+      html += `<g class="${cls}"><path d="${arrow}"/>${label}</g>`;
+    }
+  }
+  // рута на овој кат
+  const segs = [];
+  let cur = [];
+  route.forEach((p, i) => {
+    if (p.floor === level) cur.push(p);
+    const next = route[i + 1];
+    if (cur.length && (!next || next.floor !== level)) { segs.push(cur); cur = []; }
+  });
+  for (const s of segs) {
+    if (s.length < 2) continue;
+    const d = s.map((p, i) => `${i ? "L" : "M"}${p.x} ${p.y}`).join(" ");
+    html += `<path class="route" d="${d}"/><path class="route2" d="${d}"/>`;
+  }
+  // премини меѓу катови
+  route.forEach((p, i) => {
+    const next = route[i + 1];
+    if (p.floor === level && next && next.floor !== level) {
+      const label = `${next.kind === "stairs" ? "⇅" : "▲▼"} ${next.floor}`;
+      html += `<g class="xfer"><title>${esc((next.kind === "stairs" ? t.stairs : t.lift) + " " + next.floor)}</title><circle cx="${p.x}" cy="${p.y + 28}" r="20"/><text x="${p.x}" y="${p.y + 33}" text-anchor="middle">${esc(label)}</text></g>`;
+    }
+  });
+  for (const s of stops) {
+    const n = route.find((p) => p.id === s.id) || (() => {
+      const r = floor.rooms.find((x) => x.id === s.id);
+      return r ? { ...doorOf(r), floor: level } : null;
+    })();
+    if (!n || n.floor !== level) continue;
+    html += `<g class="badge"><circle cx="${n.x}" cy="${n.y}" r="17"/><text x="${n.x}" y="${n.y + 6}" text-anchor="middle">${s.n}</text></g>`;
+  }
+  const start = route[0];
+  if (start?.entrance && level === 0) {
+    html += `<g class="badge"><circle cx="${Math.min(Math.max(start.x, 22), W - 22)}" cy="${Math.min(start.y, H - 22)}" r="13"/></g>`;
+  }
+  svg.innerHTML = html;
+}
+
+const floorsInRoute = (route) => new Set(route.map((p) => p.floor));
+
+// ----- planner.js -----
+// Планер без сервер, за статичната верзија (patokaz.html).
+// Исто однесување како app/hours.py, app/safety.py и app/planner_local.py.
+// Ако менуваш тука, смени и во Python (и обратно).
+
+const DAYS = ["понеделник", "вторник", "среда", "четврток", "петок", "сабота", "недела"];
+const SHORT = ["пон", "вто", "сре", "чет", "пет", "саб", "нед"];
+const LIFT_X = 165;
+const hm = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+
+// Тековно време во Скопје: { day: 1..7 (пон = 1), min: минути од полноќ }
+function skopjeNow(date = new Date()) {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Europe/Skopje", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false,
+  }).formatToParts(date).map((p) => [p.type, p.value]));
+  const day = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(parts.weekday) + 1;
+  return { day, min: (Number(parts.hour) % 24) * 60 + Number(parts.minute) };
+}
+
+function describeHours(h) {
+  if (!h) return "нема податок";
+  if (h.always) return "0–24, секој ден";
+  const d = h.days;
+  const run = d.length > 1 && d.every((x, i) => i === 0 || x === d[i - 1] + 1);
+  let text = `${run ? `${SHORT[d[0] - 1]}–${SHORT[d[d.length - 1] - 1]}` : d.map((x) => SHORT[x - 1]).join(", ")} ${h.open}–${h.close}`;
+  if (h.break) text += `, пауза ${h.break[0]}–${h.break[1]}`;
+  return text;
+}
+
+function hoursStatus(h, now) {
+  if (!h) return { open_now: null, state: "unknown", text: "Нема податок за работно време" };
+  if (h.always) return { open_now: true, state: "open", text: "Отворено 0–24" };
+  const o = hm(h.open), c = hm(h.close), b = h.break;
+  if (h.days.includes(now.day) && now.min >= o && now.min < c) {
+    if (b && now.min >= hm(b[0]) && now.min < hm(b[1])) return { open_now: false, state: "break", text: `Пауза до ${b[1]}` };
+    return { open_now: true, state: "open", text: `Отворено до ${h.close}${b ? ` (пауза ${b[0]}–${b[1]})` : ""}` };
+  }
+  for (let i = 0; i < 8; i++) {
+    const d = ((now.day - 1 + i) % 7) + 1;
+    if (h.days.includes(d) && (i > 0 || now.min < o)) {
+      const when = i === 0 ? "денес" : i === 1 ? "утре" : `во ${DAYS[d - 1]}`;
+      return { open_now: false, state: "closed", text: `Затворено. Отвора ${when} во ${h.open}` };
+    }
+  }
+  return { open_now: false, state: "closed", text: "Затворено" };
+}
+
+// ---------- безбедност ----------
+const SOS = new RegExp([
+  "болк\\p{L}* во град", "градите ме", "ме стега во град", "тешко диш", "не можам да диш", "се гушам", "гуши",
+  "силно крвав", "крвавењ", "крвари", "губ\\p{L}* свест", "изгуби\\p{L}* свест", "онесвест", "несвест", "не реагира",
+  "самоповред", "самоубиств", "да се убијам", "да се самоубијам", "не сакам да живеам",
+  "мозочен удар", "инфаркт", "срцев удар", "конвулзи", "напад на епилепс", "отров",
+  "dhimbje (në )?gjoks", "nuk marr frymë", "s'?marr frymë", "gjakderdhje", "humb\\p{L}* vetëdij", "pa vetëdije",
+  "vetëvras", "të vras veten", "infarkt", "goditje në tru",
+  "chest pain", "can'?t breathe", "cannot breathe", "short of breath", "heavy bleeding", "bleeding heavily",
+  "unconscious", "passed out", "fainted", "suicid", "kill myself", "self[- ]harm", "hurt myself",
+  "stroke", "heart attack", "seizure", "overdose", "poison",
+].join("|"), "iu");
+
+const isEmergency = (text) => SOS.test(text || "");
+
+function guessLanguage(text, preferred = "mk") {
+  if (/[а-шѓѕјљњќџ]/i.test(text || "")) return "mk";
+  if (/[ëç]|\b(dhe|nuk|është|më|për|ku)\b/i.test(text || "")) return "sq";
+  if (/[a-z]/i.test(text || "")) return "en";
+  return preferred;
+}
+
+const EMERGENCY_TEXT = {
+  mk: {
+    summary: "Ова звучи итно. Веднаш јавете се на 194 (Итна медицинска помош) или 112.",
+    step: "Итна помош — одете директно, без шалтери и редови",
+    route: "Ако ви е лошо, не возете сами. Повикајте 194 или замолете некој да ве донесе до влезот за Итна помош.",
+    warnings: ["Не чекајте во редови и не одете на шалтери.", "Ако некој е во опасност по живот, останете со него додека не пристигне помош.", "Патоказ не дава медицински совети. Слушајте ги упатствата од диспечерот на 194/112."],
+    plan_b: "Ако не можете да стигнете, јавете се на 194 или 112 и чекајте ја брзата помош.",
+  },
+  sq: {
+    summary: "Kjo duket urgjente. Telefononi menjëherë 194 (Ndihma e shpejtë mjekësore) ose 112.",
+    step: "Ndihma e shpejtë — shkoni drejtpërdrejt, pa sportele dhe radhë",
+    route: "Nëse ndiheni keq, mos voziteni vetë. Telefononi 194 ose kërkoni dikë t'ju sjellë te hyrja e Urgjencës.",
+    warnings: ["Mos prisni në radhë dhe mos shkoni te sportelet.", "Nëse dikush është në rrezik për jetën, qëndroni me të derisa të vijë ndihma.", "Patokaz nuk jep këshilla mjekësore. Ndiqni udhëzimet e dispeçerit në 194/112."],
+    plan_b: "Nëse nuk mund të arrini, telefononi 194 ose 112 dhe prisni ambulancën.",
+  },
+  en: {
+    summary: "This sounds urgent. Call 194 (emergency medical service) or 112 right now.",
+    step: "Emergency department — go straight there, no counters or queues",
+    route: "If you feel unwell, do not drive yourself. Call 194 or ask someone to bring you to the Emergency entrance.",
+    warnings: ["Do not wait in queues or go to service counters.", "If someone's life is in danger, stay with them until help arrives.", "Patokaz does not give medical advice. Follow the instructions of the 194/112 dispatcher."],
+    plan_b: "If you cannot get there, call 194 or 112 and wait for the ambulance.",
+  },
+};
+
+// ---------- помошни ----------
+function roomIndex(inst) {
+  const out = {};
+  inst.floors.forEach((f) => f.rooms.forEach((r) => { out[r.id] = [r, f.level]; }));
+  return out;
+}
+
+function haversineKm(a, b) {
+  const rad = (x) => (x * Math.PI) / 180;
+  const [lat1, lon1, lat2, lon2] = [a[0], a[1], b[0], b[1]].map(rad);
+  const h = Math.sin((lat2 - lat1) / 2) ** 2 + Math.cos(lat1) * Math.cos(lat2) * Math.sin((lon2 - lon1) / 2) ** 2;
+  return 6371 * 2 * Math.asin(Math.sqrt(h));
+}
+
+function travel(inst, loc) {
+  if (!loc) return ["bus", null, null];
+  const km = haversineKm([loc.lat, loc.lng], inst.coords);
+  if (km < 1.5) return ["walk", Math.round((km / 4.5) * 60) + 2, km];
+  if (km < 20) return ["bus", Math.round(((km * 1.3) / 18) * 60) + 10, km];
+  return ["car", Math.round(((km * 1.25) / 60) * 60) + 10, km];
+}
+
+const doorX = (r) => r.x + r.w / 2;
+
+function chooseEntrance(inst, stepFree, first, emergency = false) {
+  let opts = inst.entrances.filter((e) => e.step_free || !stepFree);
+  const er = inst.emergency?.entrance;
+  if (emergency && er) { const m = opts.find((e) => e.id === er); if (m) return m; }
+  const nonEr = opts.filter((e) => e.id !== er);
+  if (nonEr.length) opts = nonEr;
+  if (!first) return opts[0];
+  const [room, level] = first;
+  const target = level === 0 ? doorX(room) : LIFT_X;
+  return opts.reduce((a, b) => (Math.abs(b.corridor_x - target) < Math.abs(a.corridor_x - target) ? b : a));
+}
+
+function routeText(inst, mode, ent, km) {
+  const access = Object.fromEntries((inst.access || []).map((a) => [a.mode, a.text]));
+  const parts = [];
+  if (km !== null) parts.push(`Растојание по права линија: околу ${km.toFixed(1)} км.`);
+  if (access[mode]) parts.push(access[mode]);
+  parts.push(`Влезете на: ${ent.name}. ${ent.note || ""}`.trim());
+  return parts.join(" ");
+}
+
+const uniq = (a) => [...new Set(a)];
+const emptyPlan = (extra) => ({
+  emergency: false, institution_id: null, summary: "", clarifying_questions: [], pre_visit_checklist: [],
+  total_estimate: { minutes: null, confidence: "low" }, route_to_institution: null, steps: [], warnings: [], last_updated: null, ...extra,
+});
+
+function emergencyPlan(inst, lang, loc, stepFree) {
+  const t = EMERGENCY_TEXT[lang] || EMERGENCY_TEXT.mk;
+  const plan = emptyPlan({ emergency: true, institution_id: inst?.id ?? null, summary: t.summary, warnings: [...t.warnings], last_updated: inst?.last_updated ?? null });
+  if (!inst?.emergency) return plan;
+  const [room, level] = roomIndex(inst)[inst.emergency.room];
+  const ent = chooseEntrance(inst, stepFree, [room, level], true);
+  plan.route_to_institution = { mode: "car", entrance: ent.name, instructions: `${t.route} ${inst.emergency.note || ""}`.trim() };
+  plan.total_estimate.minutes = travel(inst, loc)[1];
+  plan.steps = [{
+    order: 1, task: t.step, floor: level, room: room.name, map_node_id: room.id, documents_needed: [], cost: null,
+    where_to_pay: null, processing_time: null, open_now: true, step_estimate_minutes: null,
+    step_free_route: !!ent.step_free, plan_b: t.plan_b, needs_verification: inst.data_status === "demo",
+  }];
+  return plan;
+}
+
+function nearestEmergency(insts, loc) {
+  const withEr = Object.values(insts).filter((i) => i.emergency);
+  if (!withEr.length) return null;
+  if (!loc) return withEr[0];
+  return withEr.reduce((a, b) => (haversineKm([loc.lat, loc.lng], b.coords) < haversineKm([loc.lat, loc.lng], a.coords) ? b : a));
+}
+
+const score = (svc, text) => svc.keywords.reduce((s, k) => s + (text.includes(k.toLowerCase()) ? k.length : 0), 0);
+
+function planLocal(message, insts, instId, loc, prefs, now) {
+  const text = message.toLowerCase();
+  const pool = insts[instId] ? [insts[instId]] : Object.values(insts);
+
+  let best = null, matched = [];
+  for (const inst of pool) {
+    const found = inst.services.map((s) => [score(s, text), s]).filter(([sc]) => sc > 0)
+      .sort((a, b) => b[0] - a[0]).slice(0, 3).map(([, s]) => s);
+    if (found.length && (!matched.length || found.length > matched.length)) { best = inst; matched = found; }
+  }
+  if (!matched.length) {
+    const inst = pool[0];
+    const names = pool.flatMap((i) => i.services.map((s) => s.name)).slice(0, 6);
+    return emptyPlan({
+      institution_id: pool.length === 1 ? inst.id : null,
+      summary: "Ми треба малку повеќе информации за да ве насочам.",
+      clarifying_questions: [`Што точно треба да завршите? На пример: ${names.join(", ")}.`],
+      last_updated: inst.last_updated,
+    });
+  }
+
+  const inst = best, index = roomIndex(inst);
+  const questions = [], warnings = [], explain = [], outside = [];
+  const collected = new Map();
+  for (const svc of matched) {
+    if (svc.explain) explain.push(svc.explain);
+    for (const st of svc.steps) {
+      if (!st.rooms.length) { outside.push([svc, st]); continue; }
+      let roomId = null;
+      for (const [k, rid] of Object.entries(st.room_by_keyword || {})) if (text.includes(k)) { roomId = rid; break; }
+      if (!roomId && st.room_by_keyword && st.ask_if_unknown) questions.push(st.ask_if_unknown);
+      if (!roomId) {
+        const open = st.rooms.filter((r) => hoursStatus(index[r][0].hours, now).open_now);
+        roomId = (open.length ? open : st.rooms)[0];
+      }
+      if (collected.has(roomId)) {
+        const c = collected.get(roomId);
+        if (!c.task.includes(st.task)) c.task += ` + ${st.task.toLowerCase()}`;
+        c.documents = uniq([...c.documents, ...st.documents]);
+        continue;
+      }
+      collected.set(roomId, { ...st, roomId, documents: [...st.documents], svc });
+    }
+  }
+
+  const ordered = [...collected.values()].sort((a, b) => {
+    const ka = [a.phase < 3 ? a.phase : 9, index[a.roomId][1], doorX(index[a.roomId][0])];
+    const kb = [b.phase < 3 ? b.phase : 9, index[b.roomId][1], doorX(index[b.roomId][0])];
+    return ka[0] - kb[0] || ka[1] - kb[1] || ka[2] - kb[2];
+  });
+  const first = ordered.length ? index[ordered[0].roomId] : null;
+  const ent = chooseEntrance(inst, !!prefs.step_free, first);
+  const [mode, travelMin, km] = travel(inst, loc);
+
+  let steps = [], total = travelMin || 0, prevFloor = 0, checklist = [], pay = false;
+  const demo = inst.data_status === "demo";
+  for (const st of ordered) {
+    const [room, level] = index[st.roomId];
+    const s = hoursStatus(room.hours, now);
+    let planB = st.plan_b || "";
+    if (s.state === "break" || s.state === "closed") { planB = `${s.text}. ${planB}`.trim(); warnings.push(`${room.name}: ${s.text}.`); }
+    if (inst.eservice && !planB.includes("uslugi.gov.mk")) planB += " Проверете дали услугата е достапна и на uslugi.gov.mk.";
+    if (st.notes) warnings.push(st.notes);
+    if (st.cost == null || st.where_to_pay) pay = true;
+    if (st.phase < 3) { total += (st.minutes || 0) + Math.abs(level - prevFloor) * 3; prevFloor = level; }
+    checklist.push(...st.documents);
+    steps.push({
+      order: steps.length + 1, task: st.task, floor: level, room: room.name, map_node_id: room.id,
+      documents_needed: st.documents, cost: st.cost ?? null, where_to_pay: st.where_to_pay ?? null,
+      processing_time: st.processing_time ?? null, open_now: s.open_now, step_estimate_minutes: st.minutes ?? null,
+      step_free_route: true, plan_b: planB.trim(), needs_verification: !!(st.cost == null || st.svc.needs_verification || demo),
+    });
+  }
+  for (const [, st] of outside) {
+    checklist.push(...st.documents);
+    steps.push({
+      order: steps.length + 1, task: st.task, floor: null, room: st.outside || "Надвор од зградата", map_node_id: null,
+      documents_needed: st.documents, cost: st.cost ?? null, where_to_pay: st.where_to_pay ?? null,
+      processing_time: st.processing_time ?? null, open_now: null, step_estimate_minutes: st.minutes ?? null,
+      step_free_route: true, plan_b: st.plan_b || "", needs_verification: true,
+    });
+  }
+
+  if (steps.some((s) => s.cost === null)) warnings.push("Цената за некои чекори ја нема во податоците. Проверете ја на шалтерот.");
+  if (pay) checklist.push("Готовина или платежна картичка");
+  if (!inst.crowd_data) warnings.push("Проценката на времето е груба: нема податоци за гужви.");
+  if (demo) warnings.push(inst.data_note || "Демо податоци — треба да се потврдат.");
+  if (prefs.senior && steps.length > 4) { steps = steps.slice(0, 4); warnings.push("Прикажани се првите 4 чекори. Прашајте на Информации за следните."); }
+
+  const names = matched.map((s) => s.name.toLowerCase()).join(" и ");
+  return emptyPlan({
+    institution_id: inst.id,
+    summary: [`Ќе завршите: ${names} во ${inst.name.mk}.`, ...explain].join(" "),
+    clarifying_questions: uniq(questions).slice(0, 2),
+    pre_visit_checklist: uniq(checklist),
+    total_estimate: { minutes: total || null, confidence: "low" },
+    route_to_institution: { mode, entrance: ent.name, instructions: routeText(inst, mode, ent, km) },
+    steps, warnings: uniq(warnings), last_updated: inst.last_updated,
+  });
+}
+
+// Цел одговор, ист како POST /api/plan на серверот.
+function planOffline(req, insts) {
+  const now = skopjeNow();
+  const prefs = req.preferences || {};
+  const lang = guessLanguage(req.message, prefs.language || "mk");
+  if (isEmergency(req.message)) {
+    let inst = insts[req.institution_id];
+    if (!inst?.emergency) inst = nearestEmergency(insts, req.location);
+    return { plan: emergencyPlan(inst, lang, req.location, !!prefs.step_free), source: "safety" };
+  }
+  const plan = planLocal(req.message, insts, req.institution_id, req.location, prefs, now);
+  if (lang !== "mk") plan.warnings.unshift({ sq: "Pa lidhje me AI: përgjigjja është në maqedonisht.", en: "Offline mode: this answer is in Macedonian." }[lang]);
+  return { plan, source: "local" };
+}
+
+// ----- api.js -----
+// Еден слој за податоци: со сервер (fetch кон /api) или без сервер (patokaz.html, податоците се вградени).
+
+const D = window.PATOKAZ_DATA;
+const STATIC = !!D;
+
+const summarize = (i) => ({
+  id: i.id, type: i.type, name: i.name, city: i.city, address: i.address, coords: i.coords,
+  coords_verified: !!i.coords_verified, indoor: true, last_updated: i.last_updated, data_status: i.data_status,
+  services: i.services.map((s) => s.name),
+});
+
+async function getInstitutions() {
+  if (STATIC) return { institutions: Object.values(D.institutions).map(summarize), pins: D.pins };
+  const r = await fetch("/api/institutions");
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+async function getInstitution(id) {
+  if (!STATIC) {
+    const r = await fetch(`/api/institutions/${encodeURIComponent(id)}`);
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  }
+  const inst = JSON.parse(JSON.stringify(D.institutions[id]));
+  const now = skopjeNow();
+  inst.floors.forEach((f) => f.rooms.forEach((r) => { r.hours_text = describeHours(r.hours); r.status = hoursStatus(r.hours, now); }));
+  return inst;
+}
+
+async function makePlan(body) {
+  if (STATIC) return planOffline(body, D.institutions);
+  const r = await fetch("/api/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!r.ok) throw new Error(r.status);
+  return r.json();
+}
+
+// ----- app.js -----
+const $ = (s) => document.querySelector(s);
+const store = {
+  get(k, d) { try { return JSON.parse(localStorage.getItem("patokaz:" + k)) ?? d; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem("patokaz:" + k, JSON.stringify(v)); } catch {} },
+};
+
+const S = {
+  lang: store.get("lang", "mk"),
+  prefs: store.get("prefs", { step_free: false, large_text: false, senior: false }),
+  cat: "all", places: [], inst: null, place: null, me: null,
+  plan: null, source: null, history: [], route: [], stops: [], floor: 0, found: null, view: "map",
+};
+const t = () => T[S.lang];
+const nameOf = (p) => p.name[S.lang] || p.name.mk;
+const ICON = { hospital: "Б", health_center: "З", administration: "И" };
+
+// ---------- мапа ----------
+const map = L.map("map", { zoomControl: false }).setView([41.75, 21.6], 8);
+L.control.zoom({ position: "bottomright" }).addTo(map);
+const dark = () => document.documentElement.dataset.theme === "dark" || (!document.documentElement.dataset.theme && matchMedia("(prefers-color-scheme: dark)").matches);
+// OpenStreetMap плочки. За продукција со поголем сообраќај користете свој провајдер (види README).
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  maxZoom: 19, className: "osm",
+  attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+}).addTo(map);
+const setTiles = () => document.getElementById("map").classList.toggle("dark", dark());
+setTiles();
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", setTiles);
+new MutationObserver(setTiles).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+const markers = new Map();
+let meMarker = null, meLine = null;
+const pinIcon = (p, sel) => L.divIcon({
+  className: "", iconSize: [34, 34], iconAnchor: [4, 34], popupAnchor: [13, -30],
+  html: `<div class="pin${p.indoor ? "" : " soon"}${sel ? " sel" : ""}"><i>${ICON[p.type] || "•"}</i></div>`,
+});
+
+function drawMarkers() {
+  markers.forEach((m) => m.remove());
+  markers.clear();
+  for (const p of S.places) {
+    const m = L.marker(p.coords, { icon: pinIcon(p, S.place?.id === p.id), title: nameOf(p) }).addTo(map);
+    m.on("click", () => select(p.id));
+    markers.set(p.id, m);
+  }
+}
+
+function setMe(lat, lng) {
+  S.me = { lat, lng };
+  if (meMarker) meMarker.setLatLng([lat, lng]);
+  else meMarker = L.marker([lat, lng], { icon: L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), title: t().you, zIndexOffset: 1000 }).addTo(map);
+  $("#locText").textContent = `${t().locSet} (${lat.toFixed(4)}, ${lng.toFixed(4)})`;
+  drawMeLine();
+}
+function drawMeLine() {
+  if (meLine) { meLine.remove(); meLine = null; }
+  if (S.me && S.place) {
+    meLine = L.polyline([[S.me.lat, S.me.lng], S.place.coords], { color: "#14171c", weight: 4, dashArray: "8 10", opacity: 0.8 }).addTo(map);
+  }
+}
+map.on("click", (e) => setMe(e.latlng.lat, e.latlng.lng));
+
+// ---------- листа и пребарување ----------
+function renderList() {
+  const q = $("#q").value.trim().toLowerCase();
+  const items = S.places.filter((p) => (S.cat === "all" || p.type === S.cat)
+    && (!q || [p.name.mk, p.name.sq, p.name.en, p.city].join(" ").toLowerCase().includes(q)));
+  $("#list").innerHTML = items.length ? items.map((p) => `
+    <li><button data-id="${esc(p.id)}">
+      <span class="ico">${ICON[p.type] || "•"}</span>
+      <span><b>${esc(nameOf(p))}</b><small>${esc(p.city || "")}</small></span>
+      <span class="tag${p.indoor ? " live" : ""}">${p.indoor ? t().indoor : t().soon}</span>
+    </button></li>`).join("") : `<li class="muted">${t().noResults}</li>`;
+}
+$("#list").addEventListener("click", (e) => { const b = e.target.closest("button[data-id]"); if (b) select(b.dataset.id); });
+$("#q").addEventListener("input", () => { showBrowse(); renderList(); });
+document.querySelectorAll("[data-cat]").forEach((b) => b.addEventListener("click", () => {
+  S.cat = b.dataset.cat;
+  document.querySelectorAll("[data-cat]").forEach((x) => x.classList.toggle("on", x === b));
+  renderList();
+}));
+
+function showBrowse() {
+  $("#browse").hidden = false; $("#detail").hidden = true;
+}
+$("#back").addEventListener("click", () => {
+  S.place = null; S.inst = null; resetPlan(); showBrowse(); drawMarkers(); drawMeLine();
+  setView("map"); $("#tabIn").disabled = true; map.flyTo([41.75, 21.6], 8);
+});
+
+// ---------- избор на институција ----------
+async function select(id) {
+  const p = S.places.find((x) => x.id === id);
+  if (!p) return;
+  S.place = p; S.inst = null; resetPlan();
+  drawMarkers(); drawMeLine();
+  map.flyTo(p.coords, 16, { duration: 0.8 });
+  $("#browse").hidden = true; $("#detail").hidden = false;
+  if (p.indoor) {
+    S.inst = await getInstitution(id);
+    S.floor = 0;
+  }
+  renderHead();
+  $("#tabIn").disabled = !S.inst;
+  $("#ask").hidden = !S.inst;
+  if (S.inst) drawIndoor();
+}
+
+function renderHead() {
+  const p = S.place, i = S.inst;
+  const tags = p.indoor
+    ? `<span class="tag live">${t().indoor}</span>${p.data_status === "demo" ? ` <span class="tag demo">${t().demo}</span>` : ""}`
+    : `<span class="tag">${t().soon}</span>`;
+  $("#instHead").innerHTML = `
+    <h2>${esc(nameOf(p))}</h2>
+    <p class="muted">${esc(p.address || p.city || "")}</p>
+    <p>${tags} ${p.last_updated ? `<span class="muted">· ${t().updated} ${esc(p.last_updated)}</span>` : ""}</p>
+    ${i ? `<p class="muted">${t().services}: ${esc(i.services.map((s) => s.name).join(" · "))}</p>
+           <button class="ghost" id="seeIn">${t().openIndoor}</button>` : ""}`;
+  $("#seeIn")?.addEventListener("click", () => setView("in"));
+  const ex = p.type === "administration" ? t().examplesAdmin : t().examples;
+  $("#examples").innerHTML = ex.map((x) => `<button type="button" class="chip">${esc(x)}</button>`).join("");
+}
+$("#examples").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip");
+  if (b) { $("#msg").value = b.textContent; $("#msg").focus(); }
+});
+
+// ---------- локација ----------
+$("#locBtn").addEventListener("click", () => {
+  if (!navigator.geolocation) { $("#locText").textContent = t().locFail; return; }
+  navigator.geolocation.getCurrentPosition(
+    (pos) => { setMe(pos.coords.latitude, pos.coords.longitude); map.flyTo([pos.coords.latitude, pos.coords.longitude], 14); },
+    () => { $("#locText").textContent = t().locFail; },
+    { enableHighAccuracy: true, timeout: 10000 },
+  );
+});
+
+// ---------- прашање до Патоказ ----------
+const QUICK_SOS = /болк\w* во град|тешко диш|не можам да диш|крвав|свест|самоповред|самоубиств|chest pain|can'?t breathe|bleeding|unconscious|suicid|dhimbje.*gjoks|nuk marr frymë|gjakderdhje|vetëdij|vetëvras/i;
+
+$("#ask").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const message = $("#msg").value.trim();
+  if (!message || !S.inst) return;
+  if (QUICK_SOS.test(message)) { renderSosBanner(); $("#result").scrollIntoView({ block: "start" }); } // веднаш, пред серверот
+  else $("#result").innerHTML = `<div class="spinner"><i></i>${t().thinking}</div>`;
+  $("#go").disabled = true;
+  try {
+    const data = await makePlan({
+      message, history: S.history.slice(-10), institution_id: S.inst.id,
+      location: S.me, preferences: { language: S.lang, ...S.prefs },
+    });
+    S.plan = data.plan; S.source = data.source;
+    S.history.push({ role: "user", content: message }, { role: "assistant", content: JSON.stringify(data.plan) });
+    $("#msg").value = "";
+    if (S.plan.clarifying_questions.length) $("#msg").placeholder = S.plan.clarifying_questions[0];
+    buildRoute();
+    renderPlan();
+    if (S.route.length) { S.floor = S.route.find((p) => S.stops.some((s) => s.id === p.id))?.floor ?? 0; setView("in"); }
+    if (S.plan.emergency || matchMedia("(max-width: 820px)").matches) $("#result").scrollIntoView({ block: "start" });
+  } catch (err) {
+    $("#result").innerHTML = `<p class="banner note">${t().error}</p>`;
+  } finally {
+    $("#go").disabled = false;
+  }
+});
+
+function renderSosBanner() {
+  $("#result").innerHTML = `<div class="banner sos"><p><b>${t().emergency}.</b> ${t().call}:</p>
+    <p><a href="tel:194">194</a> &nbsp;·&nbsp; <a href="tel:112">112</a></p></div>`;
+}
+
+function resetPlan() {
+  S.plan = null; S.history = []; S.route = []; S.stops = []; S.found = null;
+  $("#result").innerHTML = ""; $("#msg").value = ""; $("#msg").placeholder = t().askPh;
+}
+
+function buildRoute() {
+  S.route = []; S.stops = [];
+  if (!S.inst || !S.plan) return;
+  const steps = S.plan.steps.filter((s) => s.map_node_id);
+  S.stops = steps.map((s) => ({ id: s.map_node_id, n: s.order }));
+  if (!steps.length) return;
+  const firstRoom = S.inst.floors.flatMap((f) => f.rooms.map((r) => ({ r, level: f.level }))).find((x) => x.r.id === steps[0].map_node_id);
+  const first = firstRoom ? (firstRoom.level === 0 ? doorOf(firstRoom.r) : { x: 165 }) : null;
+  const ent = pickEntrance(S.inst, S.plan.route_to_institution?.entrance, S.prefs.step_free, first);
+  S.route = routeThrough(S.inst, ent.id, S.stops.map((s) => s.id), S.prefs.step_free);
+}
+
+function renderPlan() {
+  const p = S.plan, L_ = t();
+  if (!p) return;
+  const mins = p.total_estimate.minutes;
+  const r = p.route_to_institution;
+  const mode = { walk: "walking", bus: "transit", car: "driving" }[r?.mode] || "transit";
+  const gmaps = S.place && `https://www.google.com/maps/dir/?api=1${S.me ? `&origin=${S.me.lat},${S.me.lng}` : ""}&destination=${S.place.coords[0]},${S.place.coords[1]}&travelmode=${mode}`;
+  const status = (s) => s.open_now === true ? `<span class="pill open">${L_.openNow}</span>`
+    : s.open_now === false ? `<span class="pill closed">${L_.closedNow}</span>` : "";
+  const floorName = (f) => f === null || f === undefined ? "" : f === 0 ? L_.ground : `${L_.floor} ${f}`;
+
+  let html = "";
+  if (p.emergency) html += `<div class="banner sos"><p><b>${L_.emergency}.</b> ${esc(p.summary)}</p><p><a href="tel:194">194</a> &nbsp;·&nbsp; <a href="tel:112">112</a></p></div>`;
+  else html += `<p class="summary">${esc(p.summary)}</p>`;
+
+  if (p.clarifying_questions.length) {
+    html += `<h3>${L_.questions}</h3><ul class="qs">${p.clarifying_questions.map((q) => `<li><button type="button" data-q="${esc(q)}">${esc(q)}</button></li>`).join("")}</ul>`;
+  }
+  if (!p.emergency && (p.steps.length || mins)) {
+    html += `<div class="facts">
+      <div class="fact"><b>${mins ? `${mins} ${L_.min}` : "—"}</b><span>${mins ? (p.total_estimate.confidence === "low" ? L_.estimate : L_.estimateOk) : L_.noEstimate}</span></div>
+      <div class="fact"><b>${p.steps.length}</b><span>${L_.steps.toLowerCase()}</span></div>
+    </div>`;
+  }
+  if (p.pre_visit_checklist.length) {
+    html += `<h3>${L_.checklist}</h3><ul class="check">${p.pre_visit_checklist.map((c, i) => `<li><label><input type="checkbox" id="chk${i}"><span>${esc(c)}</span></label></li>`).join("")}</ul>
+      <button type="button" class="ghost copy" id="copyList">${L_.copy}</button>`;
+  }
+  if (r) {
+    html += `<h3>${L_.howToGet}</h3><p><b>${esc(L_[r.mode] || r.mode)}</b> · ${esc(r.entrance)}<br>${esc(r.instructions)}</p>
+      ${gmaps ? `<p><a href="${esc(gmaps)}" target="_blank" rel="noopener">${L_.directions} ↗</a></p>` : ""}`;
+  }
+  if (p.steps.length) {
+    html += `<h3>${L_.steps}</h3><ol class="steps">${p.steps.map((s) => `
+      <li class="step" data-node="${esc(s.map_node_id || "")}" data-floor="${s.floor ?? ""}" tabindex="0">
+        <span class="num">${s.order}</span>
+        <div>
+          <b>${esc(s.task)}</b>
+          <span class="where">${esc(s.room)}</span>${s.floor !== null && s.floor !== undefined ? ` <span class="muted">· ${esc(floorName(s.floor))}</span>` : ""}
+          <div class="meta">${status(s)}
+            ${s.step_estimate_minutes ? `<span class="pill extra">~${s.step_estimate_minutes} ${L_.min}</span>` : ""}
+            ${s.step_free_route && S.prefs.step_free ? `<span class="pill">${L_.stepFreeOk}</span>` : ""}
+            ${s.needs_verification ? `<span class="pill verify">${L_.verify}</span>` : ""}</div>
+          ${s.documents_needed.length ? `<ul class="docs">${s.documents_needed.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
+          ${s.cost || s.where_to_pay || s.processing_time ? `<p class="planb">${s.cost ? `<b>${L_.cost}:</b> ${esc(s.cost)} ` : ""}${s.where_to_pay ? `<b>${L_.pay}:</b> ${esc(s.where_to_pay)} ` : ""}${s.processing_time ? `<b>${L_.processing}:</b> ${esc(s.processing_time)}` : ""}</p>` : ""}
+          ${s.plan_b ? `<p class="planb"><b>${L_.planB}:</b> ${esc(s.plan_b)}</p>` : ""}
+        </div>
+      </li>`).join("")}</ol>`;
+  }
+  if (p.warnings.length) html += `<h3>${L_.warnings}</h3><ul class="warn">${p.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>`;
+  const src = { claude: L_.srcClaude, local: L_.srcLocal, safety: L_.srcSafety }[S.source] || "";
+  html += `<p class="src">${esc(src)}${p.last_updated ? ` · ${L_.updated} ${esc(p.last_updated)}` : ""}</p>`;
+
+  const box = $("#result");
+  box.className = S.prefs.senior ? "senior" : "";
+  box.innerHTML = html;
+}
+
+$("#result").addEventListener("click", async (e) => {
+  const q = e.target.closest("[data-q]");
+  if (q) { $("#msg").placeholder = q.dataset.q; $("#msg").focus(); return; }
+  if (e.target.id === "copyList") {
+    try {
+      await navigator.clipboard.writeText(S.plan.pre_visit_checklist.map((c) => "☐ " + c).join("\n"));
+      e.target.textContent = t().copied;
+    } catch {}
+    return;
+  }
+  const step = e.target.closest(".step");
+  if (step && step.dataset.node) { S.found = null; S.floor = Number(step.dataset.floor) || 0; setView("in"); }
+});
+$("#result").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.classList.contains("step")) e.target.click(); });
+
+// ---------- внатрешен приказ ----------
+function setView(v) {
+  if (v === "in" && !S.inst) return;
+  S.view = v;
+  $("#map").hidden = v !== "map"; $("#indoor").hidden = v !== "in";
+  $("#tabMap").classList.toggle("on", v === "map"); $("#tabIn").classList.toggle("on", v === "in");
+  $("#tabMap").setAttribute("aria-selected", v === "map"); $("#tabIn").setAttribute("aria-selected", v === "in");
+  if (v === "map") setTimeout(() => map.invalidateSize(), 0); else drawIndoor();
+}
+$("#tabMap").addEventListener("click", () => setView("map"));
+$("#tabIn").addEventListener("click", () => setView("in"));
+
+function drawIndoor() {
+  if (!S.inst) return;
+  const inRoute = floorsInRoute(S.route);
+  $("#floors").innerHTML = [...S.inst.floors].reverse().map((f) => `
+    <button data-f="${f.level}" class="${f.level === S.floor ? "on" : ""}${inRoute.has(f.level) ? " has" : ""}" title="${esc(f.name)}">${f.level === 0 ? (S.lang === "en" ? "G" : S.lang === "sq" ? "P" : "П") : f.level}</button>`).join("");
+  drawFloor($("#plan"), S.inst, S.floor, { route: S.route, stops: S.stops, found: S.found, stepFree: S.prefs.step_free, t: t() });
+  $("#plan").setAttribute("aria-label", `${t().indoor}: ${S.inst.floors.find((f) => f.level === S.floor).name}`);
+}
+$("#floors").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-f]");
+  if (b) { S.floor = Number(b.dataset.f); $("#roomInfo").hidden = true; drawIndoor(); }
+});
+
+function showRoom(id) {
+  const f = S.inst.floors.find((x) => x.rooms.some((r) => r.id === id));
+  const r = f.rooms.find((x) => x.id === id);
+  $("#roomInfo").hidden = false;
+  $("#roomInfo").innerHTML = `<b>${esc(r.name)}</b><span class="muted">${esc(f.name)}</span>
+    ${r.hours_text && r.hours_text !== "нема податок" ? `<p>${t().hours}: ${esc(r.hours_text)}<br><b>${esc(r.status?.text || "")}</b></p>` : ""}`;
+}
+$("#plan").addEventListener("click", (e) => { const g = e.target.closest(".room"); if (g) showRoom(g.dataset.id); });
+$("#plan").addEventListener("keydown", (e) => { if (e.key === "Enter") { const g = e.target.closest(".room"); if (g) showRoom(g.dataset.id); } });
+
+$("#roomQ").addEventListener("input", () => {
+  const q = $("#roomQ").value.trim().toLowerCase();
+  S.found = null;
+  if (q.length > 1 && S.inst) {
+    for (const f of S.inst.floors) {
+      const r = f.rooms.find((x) => x.name.toLowerCase().includes(q));
+      if (r) { S.found = r.id; S.floor = f.level; showRoom(r.id); break; }
+    }
+  }
+  drawIndoor();
+});
+
+// ---------- поставки и јазик ----------
+function applyPrefs() {
+  document.documentElement.classList.toggle("large", S.prefs.large_text || S.prefs.senior);
+  $("#stepFree").checked = S.prefs.step_free; $("#largeText").checked = S.prefs.large_text; $("#senior").checked = S.prefs.senior;
+}
+for (const [id, key] of [["stepFree", "step_free"], ["largeText", "large_text"], ["senior", "senior"]]) {
+  $("#" + id).addEventListener("change", (e) => {
+    S.prefs[key] = e.target.checked; store.set("prefs", S.prefs); applyPrefs();
+    if (S.plan) { buildRoute(); renderPlan(); }
+    if (S.inst) drawIndoor();
+  });
+}
+$("#prefBtn").addEventListener("click", () => {
+  const open = $("#prefPanel").hidden;
+  $("#prefPanel").hidden = !open; $("#prefBtn").setAttribute("aria-expanded", open);
+});
+document.addEventListener("click", (e) => { if (!e.target.closest(".prefs")) { $("#prefPanel").hidden = true; $("#prefBtn").setAttribute("aria-expanded", "false"); } });
+
+function applyLang() {
+  document.documentElement.lang = S.lang;
+  $("#lang").value = S.lang;
+  document.querySelectorAll("[data-i18n]").forEach((el) => { const v = t()[el.dataset.i18n]; if (typeof v === "string") el.textContent = v; });
+  document.querySelectorAll("[data-i18n-ph]").forEach((el) => { el.placeholder = t()[el.dataset.i18nPh]; });
+  renderList();
+  if (S.place) renderHead();
+  if (S.plan) renderPlan();
+  if (S.inst) drawIndoor();
+}
+$("#lang").addEventListener("change", (e) => { S.lang = e.target.value; store.set("lang", S.lang); applyLang(); });
+
+// ---------- старт ----------
+{
+  applyPrefs();
+  applyLang();
+  const data = await getInstitutions();
+  document.documentElement.classList.toggle("static", STATIC);
+  S.places = [...data.institutions, ...data.pins.map((p) => ({ ...p, indoor: false }))];
+  renderList();
+  drawMarkers();
+}
+</script>
+</body>
+</html>

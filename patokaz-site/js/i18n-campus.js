@@ -7,7 +7,7 @@ window.EVERYSTEP_CAMPUS_I18N = {
     "Влез А – ул. Мајка Тереза": "Entrance A – Majka Tereza St.",
     "Влез Б – ул. Белградска": "Entrance B – Belgradska St.",
     "Влез В – кај Медицински факултет": "Entrance V – by the Faculty of Medicine",
-    "Паркинг P1": "Parking P1", "ул. Мајка Тереза": "Majka Tereza St.", "ул. Белградска": "Belgradska St.",
+    "Паркинг P1": "Parking P1", "Мојата локација": "My location", "ул. Мајка Тереза": "Majka Tereza St.", "ул. Белградска": "Belgradska St.",
     // згради
     "Клиника за гинекологија и акушерство": "Clinic of Gynecology and Obstetrics", "Гинекологија": "Gynecology",
     "Клиника за радиотерапија и онкологија": "Clinic of Radiotherapy and Oncology", "Онкологија": "Oncology",
@@ -78,7 +78,7 @@ window.EVERYSTEP_CAMPUS_I18N = {
     "Влез А – ул. Мајка Тереза": "Hyrja A – rr. Nënë Tereza",
     "Влез Б – ул. Белградска": "Hyrja B – rr. Belgradska",
     "Влез В – кај Медицински факултет": "Hyrja V – te Fakulteti i Mjekësisë",
-    "Паркинг P1": "Parkingu P1", "ул. Мајка Тереза": "rr. Nënë Tereza", "ул. Белградска": "rr. Belgradska",
+    "Паркинг P1": "Parkingu P1", "Мојата локација": "Vendndodhja ime", "ул. Мајка Тереза": "rr. Nënë Tereza", "ул. Белградска": "rr. Belgradska",
     "Клиника за гинекологија и акушерство": "Klinika e Gjinekologjisë dhe Obstetrikës", "Гинекологија": "Gjinekologjia",
     "Клиника за радиотерапија и онкологија": "Klinika e Radioterapisë dhe Onkologjisë", "Онкологија": "Onkologjia",
     "Хируршки блок – Детска хирургија": "Blloku kirurgjik – Kirurgjia e fëmijëve", "Хирургија": "Kirurgjia",

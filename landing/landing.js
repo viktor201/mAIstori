@@ -126,7 +126,7 @@
   });
 
   // „Започни“: апликацијата се отвора на јазикот што корисникот го гледа тука.
-  document.querySelectorAll('a[href="patokaz-site/"]').forEach((a) => a.addEventListener("click", () => store.set("lang", lang)));
+  document.querySelectorAll('a[href^="https://viktor201.github.io/mAIstori/patokaz-site"]').forEach((a) => a.addEventListener("click", () => store.set("lang", lang)));
 
   // ---- лента: сенка при скролање ----
   const nav = document.querySelector(".nav");

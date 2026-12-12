@@ -15,7 +15,7 @@ window.PATOKAZ_CONFIG = {
   // ВНИМАНИЕ: клуч напишан тука е јавен (сајтот и репото се јавни), секој може да го прочита и троши.
   aiBase: "https://litellm.vezilka.ai/v1",
   aiKey: "",
-  aiModels: { chat: "qwen4-7", stt: "whisper", tts: "omnivoice", voice: "alloy" },
+  aiModels: { chat: "qwen4-7", stt: "whisper", tts: "omnivoice", voice: "" },
   // Место што се отвора прв пат: "kc-majka-tereza" или "mvr-skopje".
   defaultPlace: "kc-majka-tereza",
 };

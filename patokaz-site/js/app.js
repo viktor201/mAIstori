@@ -1069,8 +1069,8 @@ const AI = {
   proxy: String(CFG.aiProxy || "").replace(/\/+$/, ""),
   key: String(store.get("aikey", "") || CFG.aiKey || "").trim(),
   base: String(CFG.aiBase || "https://litellm.vezilka.ai/v1").replace(/\/+$/, ""),
-  m: { chat: "qwen4-7", stt: "whisper", tts: "omnivoice", voice: "alloy", ...(CFG.aiModels || {}) },
-  hist: [], ttsOk: null, sttFails: 0, sttOff: false, audio: new Map(), facts: {},
+  m: { chat: "qwen4-7", stt: "whisper", tts: "omnivoice", voice: "", ...(CFG.aiModels || {}) },
+  hist: [], ttsOk: null, ttsFails: 0, sttFails: 0, sttOff: false, audio: new Map(), facts: {},
 };
 AI.on = !!(AI.proxy || AI.key);
 // Ист облик на барање за двата начина: преку посредниот сервер или директно до LiteLLM со клуч.
@@ -1091,7 +1091,7 @@ function aiRequest(path, body) {
     if (body.get("language")) fd.append("language", body.get("language"));
     return [AI.base + "/audio/transcriptions", { body: fd, headers: auth }];
   }
-  return [AI.base + "/audio/speech", { body: JSON.stringify({ model: AI.m.tts, input: body.input, voice: AI.m.voice, response_format: "mp3" }), headers: { ...auth, "Content-Type": "application/json" } }];
+  return [AI.base + "/audio/speech", { body: JSON.stringify({ model: AI.m.tts, input: body.input, voice: AI.m.voice ?? "", response_format: "wav" }), headers: { ...auth, "Content-Type": "application/json" } }];
 }
 async function aiPost(path, body, { timeout = 20000, raw = false } = {}) {
   const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeout);
@@ -1421,7 +1421,7 @@ const browserVoices = () => (SY ? SY.getVoices() : []);
 // Избор на глас за даден јазик: { kind: browser|claude, voice|name, note }
 function pickVoice(lang) {
   const L_ = T[S.lang], pref = S.prefs.voice, list = browserVoices();
-  if (AI.on && AI.ttsOk && (pref === "auto" || pref === "ai")) return { kind: "ai", note: L_.vAi };
+  if (AI.on && AI.ttsOk !== false && (pref === "auto" || pref === "ai")) return { kind: "ai", note: L_.vAi };
   if (pref.startsWith("c:") && TTSC) return { kind: "claude", name: pref.slice(2), note: L_.vClaude };
   if (pref.startsWith("b:")) { const v = list.find((x) => x.voiceURI === pref.slice(2)); if (v) return { kind: "browser", voice: v, note: v.lang.toLowerCase().startsWith(lang) ? L_.vMk : L_.vFb(`${v.name} (${v.lang})`) }; }
   const exact = list.find((v) => v.lang.toLowerCase().startsWith(lang));
@@ -1433,6 +1433,12 @@ function pickVoice(lang) {
   return null;
 }
 const R = { lines: [], i: -1, playing: false, tok: 0 };
+// Еден неуспех на AI гласот не го исклучува: се пробува пак, а по 2 неуспеси по ред се користи гласот на уредот.
+function aiTtsFail(text, lang, done) {
+  AI.audio.delete(text);
+  if (++AI.ttsFails >= 2) AI.ttsOk = false;
+  speakOne(text, lang, done);
+}
 function speakOne(text, lang, done) {
   const v = pickVoice(lang), tok = R.tok;
   if (!v) { toast(t().vNone); stopReading(); return; }
@@ -1441,10 +1447,11 @@ function speakOne(text, lang, done) {
       if (tok !== R.tok) return;
       const a = R.el || (R.el = new Audio());
       a.src = url; a.playbackRate = S.prefs.rate;
+      AI.ttsOk = true; AI.ttsFails = 0;
       a.onended = () => { if (tok === R.tok) done(); };
-      a.onerror = () => { if (tok === R.tok) { AI.ttsOk = false; speakOne(text, lang, done); } };
-      a.play().catch(() => { if (tok === R.tok) { AI.ttsOk = false; speakOne(text, lang, done); } });
-    }).catch(() => { AI.ttsOk = false; if (tok === R.tok) speakOne(text, lang, done); });
+      a.onerror = () => { if (tok === R.tok) aiTtsFail(text, lang, done); };
+      a.play().catch(() => { if (tok === R.tok) aiTtsFail(text, lang, done); });
+    }).catch(() => { if (tok === R.tok) aiTtsFail(text, lang, done); });
     return;
   }
   if (v.kind === "claude") {
@@ -1502,7 +1509,7 @@ function stopReading() {
 }
 function syncReadbar() {
   const bar = $("#readbar"); if (!bar) return;
-  const avail = !!(TTSC || AI.ttsOk || (SY && browserVoices().length));
+  const avail = !!(TTSC || (AI.on && AI.ttsOk !== false) || (SY && browserVoices().length));
   bar.hidden = !avail;
   const b = $("#rPlay");
   if (b) { b.classList.toggle("on", R.playing); b.innerHTML = R.playing ? `${ico("stop")}<span>${esc(t().stop)}</span>` : `${ico("play")}<span>${esc(t().listen)}</span>`; }
@@ -1512,7 +1519,7 @@ function syncReadbar() {
 function fillVoices() {
   const L_ = t(), list = browserVoices(), rel = ["mk", "sr", "bg", "hr", "bs", "sl", "ru", "sq", "en"];
   const opts = [`<option value="auto">${esc(L_.autoV)}</option>`];
-  if (AI.on && AI.ttsOk) opts.push(`<option value="ai">${esc(L_.aiVoice)}</option>`);
+  if (AI.on && AI.ttsOk !== false) opts.push(`<option value="ai">${esc(L_.aiVoice)}</option>`);
   if (TTSC) opts.push(...CLAUDE_VOICES.map((v) => `<option value="c:${v}">Claude · ${v}</option>`));
   list.filter((v) => rel.some((r) => v.lang.toLowerCase().startsWith(r))).sort((a, b) => rel.findIndex((r) => a.lang.toLowerCase().startsWith(r)) - rel.findIndex((r) => b.lang.toLowerCase().startsWith(r))).forEach((v) => opts.push(`<option value="b:${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`));
   $("#vSel").innerHTML = opts.join("");
@@ -1580,7 +1587,7 @@ if (SY) { SY.onvoiceschanged = () => { if ($("#setDlg").open) fillVoices(); else
   syncReadbar();
   if (AI.on) {
     const probe = "Добредојдовте во Патоказ.";
-    try { await aiAudio(probe).catch(() => aiAudio(probe)); AI.ttsOk = true; } catch (e) { AI.ttsOk = false; console.info("AI глас (OmniVoice) не е достапен, се користи гласот на уредот.", e?.message || e); }
+    try { await aiAudio(probe).catch(() => aiAudio(probe)); AI.ttsOk = true; AI.ttsFails = 0; } catch (e) { AI.ttsOk = false; console.info("AI глас (OmniVoice) не е достапен, се користи гласот на уредот.", e?.message || e); }
     syncReadbar(); if ($("#setDlg").open) fillVoices();
   }
 })();

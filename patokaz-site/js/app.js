@@ -759,7 +759,7 @@ function setMe(lat, lng, quiet) {
 map.on("click", (e) => { if (S.live.on) return; setMe(e.latlng.lat, e.latlng.lng); toast(t().locSet); });
 $("#locBtn").addEventListener("click", () => {
   if (!navigator.geolocation) { toast(t().locFail); return; }
-  navigator.geolocation.getCurrentPosition((pos) => { setMe(pos.coords.latitude, pos.coords.longitude); map.flyTo([pos.coords.latitude, pos.coords.longitude], 13); toast(t().locSet); }, () => toast(t().locFail), { enableHighAccuracy: true, timeout: 10000 });
+  navigator.geolocation.getCurrentPosition((pos) => { setMe(pos.coords.latitude, pos.coords.longitude); guideTo(S.me); overview(S.me); toast(t().locSet); }, () => toast(t().locFail), { enableHighAccuracy: true, timeout: 10000 });
 });
 
 // ---------- кампус (SVG) ----------
@@ -936,7 +936,7 @@ const live = { labels() { liveCtl.labels({ live: t().live, recenter: t().recente
 const inCampus = (q) => q[0] > -150 && q[0] < CW + 150 && q[1] > -150 && q[1] < CH + 150;
 function liveStart() {
   if (!tracker.start()) return;
-  S.live.on = true; S.live.follow = true; S.live.last = null; S.live.outWarned = false; S.live.meDone = false;
+  S.live.on = true; S.live.follow = true; S.live.last = null; S.live.outWarned = false; S.live.meDone = false; S.live.framed = false; S.live.wasIn = null;
   if (meMarker) { meMarker.remove(); meMarker = null; }
   liveCtl.set({ active: true, following: true, text: t().liveWait, warn: false });
 }
@@ -947,7 +947,7 @@ function liveStatus(state, info) {
   else if (state === "stopped") {
     const last = S.live.last;
     S.live.on = false; S.live.last = null;
-    liveLayer.clear(); $("#gLive").innerHTML = "";
+    liveLayer.clear(); $("#gLive").innerHTML = ""; guideTo(null);
     if (last) setMe(last.lat, last.lng, true); // по „Стоп“ почетокот не се менува
     liveCtl.set({ active: false, following: true, text: "", warn: false });
   }
@@ -961,15 +961,46 @@ function liveError(code) {
 function liveUpdate(p) {
   S.live.last = p; S.me = { lat: p.lat, lng: p.lng };
   meMoved(!S.live.meDone); S.live.meDone = true;
+  const first = !S.live.framed;
+  if (first) { S.live.framed = true; S.live.follow = false; liveCtl.set({ following: false }); }
+  guideTo(p);
   liveLayer.draw(p);
   drawLiveCampus();
   liveCtl.set({ text: t().liveOn(p.acc), warn: false });
+  // кога ќе стигнете од градот во кампусот, мапата сама се префрла на рутата во кампусот
+  const qin = GEO && S.inst?.model === "campus" ? inCampus(GEO(p.lat, p.lng)) : false;
+  const arrived = S.live.wasIn === false && qin; S.live.wasIn = qin;
+  if (first || arrived) { overview(p); return; }
   if (S.stage !== "campus" || !S.live.follow) return;
   const q = GEO && GEO(p.lat, p.lng);
   if (q && inCampus(q)) { cfollow(q); return; }
   // надвор од кампусот: следењето продолжува на мапата на Македонија
   if (!S.live.outWarned) { S.live.outWarned = true; toast(t().outCampus, 5000); }
   S.country = true; showStage("country");
+}
+// ---------- преглед: од мене до избраното место ----------
+// Испрекината линија (по права линија) од вашата локација до институцијата на мапата на Македонија.
+let guide = null;
+function guideTo(me) {
+  const d = S.place?.coords, q = me && GEO && S.inst?.model === "campus" ? GEO(me.lat, me.lng) : null;
+  if (!me || !d || (q && inCampus(q))) { if (guide) { guide.remove(); guide = null; } return; }
+  const ll = [[me.lat, me.lng], d];
+  if (guide) guide.setLatLngs(ll); else guide = L.polyline(ll, { className: "lv-guide", interactive: false }).addTo(map);
+}
+// Мапата сама ја покажува рутата: во кампусот целата рута до целта, надвор вие и институцијата заедно.
+function overview(me) {
+  const q = GEO && S.inst?.model === "campus" ? GEO(me.lat, me.lng) : null;
+  if (q && inCampus(q)) {
+    S.country = false;
+    if (S.tab === "map") showStage("campus");
+    requestAnimationFrame(() => { if (S.plan?.croute?.P.length) frameRoute(); else cfit(); });
+    return;
+  }
+  const d = S.place?.coords; if (!d) return;
+  if (S.inst?.model === "campus" && S.live.on && !S.live.outWarned) { S.live.outWarned = true; toast(t().outCampus, 5000); }
+  S.country = true;
+  if (S.tab === "map") showStage("country");
+  requestAnimationFrame(() => map.fitBounds(L.latLngBounds([[me.lat, me.lng], d]), { padding: [70, 70], maxZoom: 16 }));
 }
 function livePause() {
   cAnim++; // запри ја анимацијата на камерата
@@ -1021,6 +1052,7 @@ async function selectPlace(id, { quiet = false } = {}) {
   // Копчето за итна помош 194 се гледа само кога е избрана болница.
   $(".top .sos").hidden = p.type !== "hospital";
   drawMarkers();
+  if (guide) guideTo(S.me);
   if (S.inst?.model === "bldg") { S.floor = 0; }
   if (S.inst?.model === "campus") { S.inB = "B07"; S.inLevel = 0; S.inUnit = null; }
   renderQuick(); renderPlan(); renderRouteBox();

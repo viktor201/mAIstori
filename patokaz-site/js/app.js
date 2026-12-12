@@ -1,4 +1,4 @@
-// Патоказ: логика на апликацијата (мапа, кампус, планер, глас).
+// EveryStep: логика на апликацијата (мапа, кампус, планер, глас).
 {
 const $ = (s) => document.querySelector(s), $$ = (s) => [...document.querySelectorAll(s)];
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -36,14 +36,23 @@ const T = {
     aiKey: "AI клуч (LiteLLM)", save: "Зачувај", remove: "Избриши го клучот", aiKeyNote: "Клучот се чува само на овој уред и не се праќа никаде освен до AI серверот.", aiKeyOk: "Клучот е зачуван. AI е вклучен.", aiKeyBad: "Клучот не е прифатен. Проверете го.", aiKeyGone: "Клучот е избришан.", aiKeyProxy: "Сајтот веќе користи посреден сервер, па клучот не е потребен.",
     setTitle: "Поставки", lang: "Јазик", vOut: "Читај ги насоките на глас", vRate: "Брзина на читање", vSel: "Глас", autoV: "Автоматски",
     hands: "Рака-слободно: изврши веднаш по говорот", large: "Поголем текст", stepFree: "Без скали (лифт и рампи)",
-    test: "Пробај го гласот", testText: "Здраво! Јас сум Патоказ. Ќе ве водам до вистинскиот шалтер.",
+    test: "Пробај го гласот", testText: "Здраво! Јас сум EveryStep. Ќе ве водам до вистинскиот шалтер.",
     vMk: "Овој уред има македонски глас.", vClaude: "За македонски се користи Claude глас.",
     vFb: (n) => `Овој уред нема македонски глас. Се користи резервен глас: ${n}.`, vNone: "На овој уред нема македонски глас. Отворете го сајтот во Microsoft Edge, кој има македонски глас.",
-    report: "Пријави ред", rq: (m) => `Ред ~${m} мин`, rc: "Затворено", rd: "Системот не работи", sample: "примерна пријава",
-    ago: (m) => (m < 1 ? "сега" : `пред ${m} мин`), thanks: "Благодариме! Пријавата е зачувана на овој уред.",
+    hNone: "нема податок", hAlways: "0–24, секој ден", hEvery: "секој ден", hBreak: "пауза", sNone: "Нема податок за работно време", sAlways: "Отворено 0–24",
+    sBreakTill: (x) => `Пауза до ${x}`, sClosesIn: (m) => `Затвора за ${m} мин`, sOpenTill: (x) => `Отворено до ${x}`, sClosedOpens: (w, x) => `Затворено. Отвора ${w} во ${x}`,
+    today: "денес", tomorrow: "утре", onDay: (d) => `во ${d}`, sClosed: "Затворено",
+    days: ["понеделник", "вторник", "среда", "четврток", "петок", "сабота", "недела"], short: ["пон", "вто", "сре", "чет", "пет", "саб", "нед"],
+    walkF: (min, m) => `~${min} мин пеш, ${m} м`, roomsSample: "Просториите и шалтерите се примерни. Служат само за да се покаже дали е отворено или зафатено.",
+    fromLbl: "Од каде доаѓате?", fromAuto: "Најблизок влез", toLbl: "Каде одите?", toPh: "Изберете одделение…", startAt: (g) => `Почеток: ${g}`,
+    live: "Следи ме", liveOn: (a) => `Ве следам · точност ±${a} м`, liveWait: "Ја барам вашата локација…", liveWeak: (a) => `Слаб GPS сигнал (±${a} м). Чекам подобар…`,
+    recenter: "Центрирај", liveStop: "Стоп", liveOff: "Следењето е запрено.",
+    geoDenied: "Пристапот до локацијата е одбиен. Дозволете го во поставките на прелистувачот.", geoOff: "Локацијата не е достапна. Вклучете ја локацијата (GPS) на уредот.",
+    geoTimeout: "Локацијата доцни. Сè уште пробувам…", geoNone: "Овој прелистувач не може да ја следи локацијата.", geoHttps: "Следењето на локацијата бара безбедна врска (HTTPS).",
+    outCampus: "Вие сте надвор од кампусот, па ве прикажувам на мапата на Македонија.",
     places: "Места", search: "Барај место или град", indoor: "Внатрешен план", soon: "Наскоро",
     lift: "Лифт", stairs: "Скали", entr: "ВЛЕЗ", openCount: (a, b) => `${a} од ${b} шалтери отворени`, noFloors: "Нема податоци за внатрешноста.",
-    you: "Вие сте тука", noVoiceYet: "Сè уште нема насоки за читање.", soonPlace: "За ова место планот е наскоро. Изберете Клинички центар или МВР Скопје.",
+    you: "Вие сте тука", noVoiceYet: "Сè уште нема насоки за читање.", soonPlace: "За ова место планот е наскоро. Засега изберете Клинички центар „Мајка Тереза“.",
     tiles: { hospital: [["Кардиолог", "heart", "Имам упат за кардиолог"], ["Вадење крв", "drop", "Треба да извадам крв"], ["Рендген", "bone", "Треба да снимам рендген"], ["Отпусна листа", "doc", "Ми треба отпусна листа"], ["Закажи контрола", "cal", "Треба да закажам контрола"], ["Аптека", "pill", "Каде е аптеката"], ["Давање крв", "drop", "Сакам да дадам крв"], ["Паркинг", "car", "Каде да паркирам"]],
              administration: [["Лична карта", "id", "Сакам нова лична карта"], ["Пасош", "book", "Ми треба нов пасош"], ["Возачка", "car", "Треба да ја продолжам возачката"], ["Нова адреса", "home", "Пријава на нова адреса"], ["Уверение", "doc", "Ми треба уверение за државјанство"], ["Регистрација", "car", "Регистрација на возило"]] },
   },
@@ -72,14 +81,23 @@ const T = {
     aiKey: "Çelësi AI (LiteLLM)", save: "Ruaj", remove: "Fshije çelësin", aiKeyNote: "Çelësi ruhet vetëm në këtë pajisje dhe dërgohet vetëm te serveri AI.", aiKeyOk: "Çelësi u ruajt. AI është aktiv.", aiKeyBad: "Çelësi nuk u pranua. Kontrollojeni.", aiKeyGone: "Çelësi u fshi.", aiKeyProxy: "Faqja përdor tashmë një server ndërmjetës, ndaj çelësi nuk nevojitet.",
     setTitle: "Cilësimet", lang: "Gjuha", vOut: "Lexo udhëzimet me zë", vRate: "Shpejtësia e leximit", vSel: "Zëri", autoV: "Automatik",
     hands: "Pa duar: vazhdo menjëherë pas të folurit", large: "Tekst më i madh", stepFree: "Pa shkallë (ashensor dhe rampa)",
-    test: "Provo zërin", testText: "Përshëndetje! Unë jam Patokaz. Do t'ju çoj te sporteli i duhur.",
+    test: "Provo zërin", testText: "Përshëndetje! Unë jam EveryStep. Do t'ju çoj te sporteli i duhur.",
     vMk: "Kjo pajisje ka zë maqedonas.", vClaude: "Për maqedonisht përdoret zëri i Claude.",
     vFb: (n) => `Kjo pajisje nuk ka zë maqedonas. Përdoret zë rezervë: ${n}.`, vNone: "Kjo pajisje nuk ka zë maqedonas. Hapeni faqen në Microsoft Edge, që ka zë maqedonas.",
-    report: "Raporto radhën", rq: (m) => `Radhë ~${m} min`, rc: "Mbyllur", rd: "Sistemi nuk punon", sample: "raport shembull",
-    ago: (m) => (m < 1 ? "tani" : `para ${m} min`), thanks: "Faleminderit! Raporti u ruajt në këtë pajisje.",
+    hNone: "pa të dhëna", hAlways: "0–24, çdo ditë", hEvery: "çdo ditë", hBreak: "pushim", sNone: "Nuk ka të dhëna për orarin", sAlways: "Hapur 0–24",
+    sBreakTill: (x) => `Pushim deri në ${x}`, sClosesIn: (m) => `Mbyllet për ${m} min`, sOpenTill: (x) => `Hapur deri në ${x}`, sClosedOpens: (w, x) => `Mbyllur. Hapet ${w} në ${x}`,
+    today: "sot", tomorrow: "nesër", onDay: (d) => `të ${d}`, sClosed: "Mbyllur",
+    days: ["hënën", "martën", "mërkurën", "enjten", "premten", "shtunën", "dielën"], short: ["Hën", "Mar", "Mër", "Enj", "Pre", "Sht", "Die"],
+    walkF: (min, m) => `~${min} min në këmbë, ${m} m`, roomsSample: "Dhomat dhe sportelet janë shembuj. Shërbejnë vetëm për të treguar nëse është hapur apo e zënë.",
+    fromLbl: "Nga vini?", fromAuto: "Hyrja më e afërt", toLbl: "Ku po shkoni?", toPh: "Zgjidhni repartin…", startAt: (g) => `Fillimi: ${g}`,
+    live: "Më ndiq", liveOn: (a) => `Po ju ndjek · saktësia ±${a} m`, liveWait: "Po kërkoj vendndodhjen tuaj…", liveWeak: (a) => `Sinjal i dobët GPS (±${a} m). Pres një më të mirë…`,
+    recenter: "Përqendro", liveStop: "Ndal", liveOff: "Ndjekja u ndal.",
+    geoDenied: "Qasja te vendndodhja u refuzua. Lejojeni në cilësimet e shfletuesit.", geoOff: "Vendndodhja nuk është e disponueshme. Aktivizoni vendndodhjen (GPS) e pajisjes.",
+    geoTimeout: "Vendndodhja po vonon. Ende po provoj…", geoNone: "Ky shfletues nuk mund ta ndjekë vendndodhjen.", geoHttps: "Ndjekja e vendndodhjes kërkon lidhje të sigurt (HTTPS).",
+    outCampus: "Jeni jashtë kampusit, prandaj ju tregoj në hartën e Maqedonisë.",
     places: "Vendet", search: "Kërko vend ose qytet", indoor: "Plan i brendshëm", soon: "Së shpejti",
     lift: "Ashensor", stairs: "Shkallë", entr: "HYRJA", openCount: (a, b) => `${a} nga ${b} sportele hapur`, noFloors: "Nuk ka të dhëna për brendësinë.",
-    you: "Ju jeni këtu", noVoiceYet: "Ende nuk ka udhëzime për lexim.", soonPlace: "Plani për këtë vend vjen së shpejti. Zgjidhni Qendrën Klinike ose MPB Shkup.",
+    you: "Ju jeni këtu", noVoiceYet: "Ende nuk ka udhëzime për lexim.", soonPlace: "Plani për këtë vend vjen së shpejti. Tani për tani zgjidhni Qendrën Klinike „Nënë Tereza“.",
     tiles: { hospital: [["Kardiolog", "heart", "Kam udhëzim për kardiolog"], ["Gjak për analiza", "drop", "Duhet të jap gjak për analiza"], ["Rentgen", "bone", "Duhet të bëj rentgen"], ["Fletëdalja", "doc", "Më duhet fletëdalja"], ["Kontroll", "cal", "Duhet të caktoj kontroll"], ["Barnatorja", "pill", "Ku është barnatorja"], ["Dhuro gjak", "drop", "Dua të dhuroj gjak"], ["Parkingu", "car", "Ku të parkoj"]],
              administration: [["Letërnjoftim", "id", "Dua letërnjoftim të ri"], ["Pasaportë", "book", "Më duhet pasaportë e re"], ["Patentë", "car", "Duhet të vazhdoj patentën"], ["Adresë e re", "home", "Regjistrim i adresës së re"], ["Certifikatë", "doc", "Më duhet certifikatë shtetësie"], ["Regjistrim", "car", "Regjistrim i automjetit"]] },
   },
@@ -108,14 +126,23 @@ const T = {
     aiKey: "AI key (LiteLLM)", save: "Save", remove: "Remove the key", aiKeyNote: "The key is stored only on this device and is sent only to the AI server.", aiKeyOk: "Key saved. AI is on.", aiKeyBad: "The key was not accepted. Please check it.", aiKeyGone: "Key removed.", aiKeyProxy: "This site already uses a proxy server, so no key is needed.",
     setTitle: "Settings", lang: "Language", vOut: "Read directions aloud", vRate: "Reading speed", vSel: "Voice", autoV: "Automatic",
     hands: "Hands-free: go right after speaking", large: "Larger text", stepFree: "Step-free (lifts and ramps)",
-    test: "Test the voice", testText: "Hello! I am Patokaz. I will guide you to the right counter.",
+    test: "Test the voice", testText: "Hello! I am EveryStep. I will guide you to the right counter.",
     vMk: "This device has a Macedonian voice.", vClaude: "A Claude voice is used for Macedonian.",
     vFb: (n) => `This device has no Macedonian voice. Using a fallback voice: ${n}.`, vNone: "This device has no Macedonian voice. Open the site in Microsoft Edge, which has one.",
-    report: "Report a queue", rq: (m) => `Queue ~${m} min`, rc: "Closed", rd: "System down", sample: "sample report",
-    ago: (m) => (m < 1 ? "now" : `${m} min ago`), thanks: "Thanks! Your report is saved on this device.",
+    hNone: "no data", hAlways: "24/7", hEvery: "every day", hBreak: "break", sNone: "No opening-hours data", sAlways: "Open 24/7",
+    sBreakTill: (x) => `Break until ${x}`, sClosesIn: (m) => `Closes in ${m} min`, sOpenTill: (x) => `Open until ${x}`, sClosedOpens: (w, x) => `Closed. Opens ${w} at ${x}`,
+    today: "today", tomorrow: "tomorrow", onDay: (d) => `on ${d}`, sClosed: "Closed",
+    days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], short: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    walkF: (min, m) => `~${min} min walk, ${m} m`, roomsSample: "The rooms and counters are samples. They only show whether a place is open or busy.",
+    fromLbl: "Where are you coming from?", fromAuto: "Nearest entrance", toLbl: "Where are you going?", toPh: "Choose a department…", startAt: (g) => `Start: ${g}`,
+    live: "Follow me", liveOn: (a) => `Following you · accuracy ±${a} m`, liveWait: "Finding your location…", liveWeak: (a) => `Weak GPS signal (±${a} m). Waiting for a better one…`,
+    recenter: "Re-center", liveStop: "Stop", liveOff: "Tracking stopped.",
+    geoDenied: "Location access was denied. Allow it in your browser settings.", geoOff: "Location is not available. Turn on location (GPS) on your device.",
+    geoTimeout: "Location is taking a while. Still trying…", geoNone: "This browser can't track your location.", geoHttps: "Location tracking needs a secure connection (HTTPS).",
+    outCampus: "You are outside the campus, so you are shown on the map of North Macedonia.",
     places: "Places", search: "Search a place or city", indoor: "Indoor plan", soon: "Coming soon",
     lift: "Lift", stairs: "Stairs", entr: "ENTRY", openCount: (a, b) => `${a} of ${b} counters open`, noFloors: "No indoor data.",
-    you: "You are here", noVoiceYet: "No directions to read yet.", soonPlace: "The plan for this place is coming soon. Choose the Clinical Center or MVR Skopje.",
+    you: "You are here", noVoiceYet: "No directions to read yet.", soonPlace: "The plan for this place is coming soon. For now, choose the Mother Teresa Clinical Center.",
     tiles: { hospital: [["Cardiologist", "heart", "I have a referral to a cardiologist"], ["Blood test", "drop", "I need a blood test"], ["X-ray", "bone", "I need an x-ray"], ["Discharge letter", "doc", "I need my discharge letter"], ["Follow-up", "cal", "I need to schedule a follow-up"], ["Pharmacy", "pill", "Where is the pharmacy"], ["Donate blood", "drop", "I want to donate blood"], ["Parking", "car", "Where can I park"]],
              administration: [["ID card", "id", "I need a new ID card"], ["Passport", "book", "I need a new passport"], ["Driving licence", "car", "I need to renew my driving licence"], ["New address", "home", "Register a new address"], ["Certificate", "doc", "I need a citizenship certificate"], ["Vehicle", "car", "Vehicle registration"]] },
   },
@@ -141,53 +168,56 @@ const CTR = {};
 BUILDINGS.forEach((b) => b.floors.forEach((f) => f.units.forEach((u, ui) => u.ctrs.forEach((c) => (CTR[c.id] = { c, b, f, u, ui })))));
 const CW = CR.W, CH = CR.H, MPP = CR.mpp;
 
+// ---------- преводи на имињата во кампусот (js/i18n-campus.js) ----------
+const CI = window.EVERYSTEP_CAMPUS_I18N || {};
+// tx(„Шалтер 2 – прием“, "en") → „Counter 2 – admission“. Без превод: оригиналот.
+function tx(s, lang) {
+  if (!s || !lang || lang === "mk") return s;
+  const d = CI[lang] || {};
+  if (d[s]) return d[s];
+  const part = (x) => { if (d[x]) return d[x]; const m = x.match(/^(.+?) (\d+)$/); return m && d[m[1]] ? `${d[m[1]]} ${m[2]}` : x; };
+  return s.includes(" – ") ? s.split(" – ").map(part).join(" – ") : part(s);
+}
+const txPrice = (s, lang) => (!s || lang === "mk" ? s : (CI.price?.[lang] || []).reduce((a, [k, v]) => a.split(k).join(v), s));
+const gateName = (id, lang, short) => { const g = tx(NODE[id]?.gate || "", lang); return short ? g.split(" – ")[0] : g; };
+
 // ---------- време и работно време ----------
-const DAYS = ["понеделник", "вторник", "среда", "четврток", "петок", "сабота", "недела"];
-const SHORT = ["пон", "вто", "сре", "чет", "пет", "саб", "нед"];
 const hm = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
 function skopjeNow(date = new Date()) {
   const p = Object.fromEntries(new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Skopje", weekday: "short", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(date).map((x) => [x.type, x.value]));
   return { day: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(p.weekday) + 1, min: (Number(p.hour) % 24) * 60 + Number(p.minute) };
 }
-function describeHours(h) {
-  if (!h) return "нема податок";
-  if (h.always) return "0–24, секој ден";
+// Работното време на јазикот lang (стандардно македонски, како во податоците).
+function describeHours(h, lang = "mk") {
+  const L_ = T[lang], SH = L_.short;
+  if (!h) return L_.hNone;
+  if (h.always) return L_.hAlways;
   const d = h.days, run = d.length > 1 && d.every((x, i) => i === 0 || x === d[i - 1] + 1);
-  let s = `${d.length === 7 ? "секој ден" : run ? `${SHORT[d[0] - 1]}–${SHORT[d[d.length - 1] - 1]}` : d.map((x) => SHORT[x - 1]).join(", ")} ${h.open}–${h.close}`;
-  if (h.break) s += `, пауза ${h.break[0]}–${h.break[1]}`;
+  let s = `${d.length === 7 ? L_.hEvery : run ? `${SH[d[0] - 1]}–${SH[d[d.length - 1] - 1]}` : d.map((x) => SH[x - 1]).join(", ")} ${h.open}–${h.close}`;
+  if (h.break) s += `, ${L_.hBreak} ${h.break[0]}–${h.break[1]}`;
   return s;
 }
-function hoursStatus(h, now = skopjeNow()) {
-  if (!h) return { open_now: null, state: "unknown", text: "Нема податок за работно време" };
-  if (h.always) return { open_now: true, state: "open", text: "Отворено 0–24" };
+function hoursStatus(h, now = skopjeNow(), lang = "mk") {
+  const L_ = T[lang];
+  if (!h) return { open_now: null, state: "unknown", text: L_.sNone };
+  if (h.always) return { open_now: true, state: "open", text: L_.sAlways };
   const o = hm(h.open), c = hm(h.close), b = h.break;
   if (h.days.includes(now.day) && now.min >= o && now.min < c) {
-    if (b && now.min >= hm(b[0]) && now.min < hm(b[1])) return { open_now: false, state: "break", text: `Пауза до ${b[1]}` };
-    if (c - now.min <= 30) return { open_now: true, state: "open", text: `Затвора за ${c - now.min} мин` };
-    return { open_now: true, state: "open", text: `Отворено до ${h.close}${b ? ` (пауза ${b[0]}–${b[1]})` : ""}` };
+    if (b && now.min >= hm(b[0]) && now.min < hm(b[1])) return { open_now: false, state: "break", text: L_.sBreakTill(b[1]) };
+    if (c - now.min <= 30) return { open_now: true, state: "open", text: L_.sClosesIn(c - now.min) };
+    return { open_now: true, state: "open", text: `${L_.sOpenTill(h.close)}${b ? ` (${L_.hBreak} ${b[0]}–${b[1]})` : ""}` };
   }
   for (let i = 0; i < 8; i++) {
     const d = ((now.day - 1 + i) % 7) + 1;
-    if (h.days.includes(d) && (i > 0 || now.min < o)) return { open_now: false, state: "closed", text: `Затворено. Отвора ${i === 0 ? "денес" : i === 1 ? "утре" : `во ${DAYS[d - 1]}`} во ${h.open}` };
+    if (h.days.includes(d) && (i > 0 || now.min < o)) return { open_now: false, state: "closed", text: L_.sClosedOpens(i === 0 ? L_.today : i === 1 ? L_.tomorrow : L_.onDay(L_.days[d - 1]), h.open) };
   }
-  return { open_now: false, state: "closed", text: "Затворено" };
+  return { open_now: false, state: "closed", text: L_.sClosed };
 }
-
-// ---------- пријави за редици (од корисници) ----------
-const LIFE = { queue: 120, system_down: 180, closed: 720 };
-const t0 = Date.now();
-let reports = [
-  ...CR.reports.map(([ctr, type, minutes, ago, confirms], i) => ({ id: "s" + i, ctr, type, minutes, t: t0 - ago * 60000, confirms, sample: true })),
-  ...store.get("reports", []).filter((r) => Date.now() - r.t < LIFE[r.type] * 60000),
-];
-const live = (id) => reports.filter((r) => r.ctr === id && Date.now() - r.t < LIFE[r.type] * 60000);
-function ctrStatus(c) {
-  const s = hoursStatus(c.hours), rs = live(c.id);
-  if (rs.some((r) => r.type === "system_down")) return { cls: "bad", text: T.mk.rd, open: false, s };
-  if (rs.some((r) => r.type === "closed")) return { cls: "bad", text: T.mk.rc, open: false, s };
+// Статус на шалтер според работното време (примерни податоци).
+function ctrStatus(c, lang = "mk") {
+  const s = hoursStatus(c.hours, skopjeNow(), lang);
   return { cls: s.open_now ? "ok" : "no", text: s.text, open: !!s.open_now, s };
 }
-const repChip = (r) => { const L = t(), m = Math.round((Date.now() - r.t) / 60000); return `<span class="chip ${r.type === "queue" ? "no" : "bad"}">${esc(r.type === "queue" ? L.rq(r.minutes) : r.type === "closed" ? L.rc : L.rd)} · ${esc(L.ago(m))}${r.sample ? ` · ${esc(L.sample)}` : ""}</span>`; };
 
 // ---------- безбедност ----------
 const SOS = new RegExp([
@@ -209,9 +239,9 @@ function guessLanguage(text, preferred = "mk") {
   return preferred;
 }
 const EMERGENCY_TEXT = {
-  mk: { summary: "Ова звучи итно. Веднаш јавете се на 194 (Итна медицинска помош) или 112.", step: "Итна помош — одете директно, без шалтери и редови", route: "Ако ви е лошо, не возете сами. Повикајте 194 или замолете некој да ве донесе.", warnings: ["Не чекајте во редови и не одете на шалтери.", "Ако некој е во опасност по живот, останете со него додека не пристигне помош.", "Патоказ не дава медицински совети. Слушајте ги упатствата од диспечерот на 194/112."], plan_b: "Ако не можете да стигнете, јавете се на 194 или 112 и чекајте ја брзата помош." },
-  sq: { summary: "Kjo duket urgjente. Telefononi menjëherë 194 (Ndihma e shpejtë mjekësore) ose 112.", step: "Ndihma e shpejtë — shkoni drejtpërdrejt, pa sportele dhe radhë", route: "Nëse ndiheni keq, mos voziteni vetë. Telefononi 194 ose kërkoni dikë t'ju sjellë.", warnings: ["Mos prisni në radhë dhe mos shkoni te sportelet.", "Nëse dikush është në rrezik për jetën, qëndroni me të derisa të vijë ndihma.", "Patokaz nuk jep këshilla mjekësore. Ndiqni udhëzimet e dispeçerit në 194/112."], plan_b: "Nëse nuk mund të arrini, telefononi 194 ose 112 dhe prisni ambulancën." },
-  en: { summary: "This sounds urgent. Call 194 (emergency medical service) or 112 right now.", step: "Emergency department — go straight there, no counters or queues", route: "If you feel unwell, do not drive yourself. Call 194 or ask someone to bring you.", warnings: ["Do not wait in queues or go to service counters.", "If someone's life is in danger, stay with them until help arrives.", "Patokaz does not give medical advice. Follow the instructions of the 194/112 dispatcher."], plan_b: "If you cannot get there, call 194 or 112 and wait for the ambulance." },
+  mk: { summary: "Ова звучи итно. Веднаш јавете се на 194 (Итна медицинска помош) или 112.", step: "Итна помош — одете директно, без шалтери и редови", route: "Ако ви е лошо, не возете сами. Повикајте 194 или замолете некој да ве донесе.", warnings: ["Не чекајте во редови и не одете на шалтери.", "Ако некој е во опасност по живот, останете со него додека не пристигне помош.", "EveryStep не дава медицински совети. Слушајте ги упатствата од диспечерот на 194/112."], plan_b: "Ако не можете да стигнете, јавете се на 194 или 112 и чекајте ја брзата помош." },
+  sq: { summary: "Kjo duket urgjente. Telefononi menjëherë 194 (Ndihma e shpejtë mjekësore) ose 112.", step: "Ndihma e shpejtë — shkoni drejtpërdrejt, pa sportele dhe radhë", route: "Nëse ndiheni keq, mos voziteni vetë. Telefononi 194 ose kërkoni dikë t'ju sjellë.", warnings: ["Mos prisni në radhë dhe mos shkoni te sportelet.", "Nëse dikush është në rrezik për jetën, qëndroni me të derisa të vijë ndihma.", "EveryStep nuk jep këshilla mjekësore. Ndiqni udhëzimet e dispeçerit në 194/112."], plan_b: "Nëse nuk mund të arrini, telefononi 194 ose 112 dhe prisni ambulancën." },
+  en: { summary: "This sounds urgent. Call 194 (emergency medical service) or 112 right now.", step: "Emergency department — go straight there, no counters or queues", route: "If you feel unwell, do not drive yourself. Call 194 or ask someone to bring you.", warnings: ["Do not wait in queues or go to service counters.", "If someone's life is in danger, stay with them until help arrives.", "EveryStep does not give medical advice. Follow the instructions of the 194/112 dispatcher."], plan_b: "If you cannot get there, call 194 or 112 and wait for the ambulance." },
 };
 
 // ---------- помошни ----------
@@ -279,7 +309,7 @@ const KC_SERVICES = [
   { name: "Ехо на срце и холтер", kw: ["ехо", "холтер", "echo", "holter"], steps: [{ task: "Ехо или холтер со упат", ctr: "K4", docs: ["Лична карта", "Е-упат"], cost: "партиципација 420 ден.", min: 30, planb: "Термин се закажува на истиот шалтер." }] },
   { name: "Ендоскопија", kw: ["ендоскоп", "гастроскоп", "колоноскоп", "endoscop"], steps: [{ task: "Закажување ендоскопија", ctr: "G2", docs: ["Лична карта", "Е-упат"], cost: "партиципација 380 ден.", min: 15, notes: "За ендоскопија обично се доаѓа на гладно. Прашајте на шалтерот." }] },
   { name: "Аптека", kw: ["аптека", "аптеката", "лекови", "рецепт", "pharmacy", "medicine", "barnator", "ilaç"], steps: [{ task: "Подигање лекови", ctr: "X1", docs: ["Лична карта", "Рецепт"], cost: null, min: 10 }] },
-  { name: "Паркинг", kw: ["паркир", "паркинг", "parking", "park", "parkoj"], steps: [{ task: "Паркинг и наплата", ctr: "Z1", docs: [], cost: "40 ден./час", min: 5, planb: "Ако паркингот е полн, обидете се на паркингот P1 во средината на кампусот." }] },
+  { name: "Паркинг", kw: ["паркир", "паркинг", "parking", "park", "parkoj"], steps: [{ task: "Паркинг и наплата", ctr: "Z1", docs: [], cost: "50 ден./час", min: 5, planb: "Ако паркингот е полн, обидете се на паркингот P1 во средината на кампусот." }] },
   { name: "Информации", kw: ["информаци", "инфо", "прашам", "information", "help desk", "informacion"], steps: [{ task: "Прашајте на Инфо-пулт", ctr: "A1", docs: [], cost: "0 ден.", min: 5 }] },
   { name: "Плаќање партиципација", kw: ["каса", "уплат", "партиципац", "платам", "pay", "paguaj"], steps: [{ task: "Уплата на партиципација", ctr: "A3", docs: ["Лична карта", "Упат или сметка од шалтерот"], cost: null, min: 10 }] },
   { name: "Повреда и гипс", kw: ["скршен", "фрактур", "исчаш", "повреда", "гипс", "fracture", "broken", "thyer", "gips"], steps: [
@@ -328,17 +358,18 @@ function chooseGate(firstB, loc) {
 }
 const norm = (s) => s.toLowerCase().replace(/ѓ/g, "г").replace(/ќ/g, "к").replace(/[„“"]/g, "");
 const IDX = [];
+const all3 = (x) => [x, tx(x, "en"), tx(x, "sq")].join(" ");
 BUILDINGS.forEach((b) => {
-  if (b.floors.length) IDX.push({ text: `${b.name} ${b.short}`, label: `${b.short} (зграда ${b.number})`, sub: b.name, b: b.id, level: b.floors[0].level, ui: 0, ctr: b.floors[0].units[0]?.ctrs[0]?.id || null });
+  if (b.floors.length) IDX.push({ text: `${all3(b.name)} ${all3(b.short)}`, label: `${b.short} (зграда ${b.number})`, sub: b.name, b: b.id, level: b.floors[0].level, ui: 0, ctr: b.floors[0].units[0]?.ctrs[0]?.id || null });
   b.floors.forEach((f) => f.units.forEach((u, ui) => {
-    IDX.push({ text: `${u.name} ${b.short}`, label: u.name, sub: `${b.short} · ${flMk(f.level)} · соба ${u.room}`, b: b.id, level: f.level, ui, ctr: u.ctrs[0]?.id || null });
-    u.ctrs.forEach((c) => IDX.push({ text: `${c.name} ${u.name}`, label: `${c.name}, ${u.name}`, sub: `${b.short} · ${flMk(f.level)}`, b: b.id, level: f.level, ui, ctr: c.id }));
+    IDX.push({ text: `${all3(u.name)} ${all3(b.short)}`, label: u.name, sub: `${b.short} · ${flMk(f.level)} · соба ${u.room}`, b: b.id, level: f.level, ui, ctr: u.ctrs[0]?.id || null });
+    u.ctrs.forEach((c) => IDX.push({ text: `${all3(c.name)} ${all3(u.name)}`, label: `${c.name}, ${u.name}`, sub: `${b.short} · ${flMk(f.level)}`, b: b.id, level: f.level, ui, ctr: c.id }));
   }));
 });
 function searchCampus(q, n = 1) {
   const words = norm(q).split(/[^\p{L}\p{N}]+/u).filter((w) => w.length >= 4).map((w) => w.slice(0, Math.max(4, w.length - 2)));
   if (!words.length) return n === 1 ? null : [];
-  const scored = IDX.map((x) => { const tx = norm(x.text); return [words.reduce((a, w) => a + (tx.includes(w) ? w.length : 0), 0), x]; }).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]);
+  const scored = IDX.map((x) => { const nx = norm(x.text); return [words.reduce((a, w) => a + (nx.includes(w) ? w.length : 0), 0), x]; }).filter((x) => x[0] > 0).sort((a, b) => b[0] - a[0]);
   return n === 1 ? scored[0]?.[1] || null : scored.slice(0, n).map((x) => x[1]);
 }
 const locOfCtr = (id) => { const x = CTR[id]; return x ? { b: x.b.id, level: x.f.level, ui: x.ui, ctr: id } : null; };
@@ -350,8 +381,8 @@ function campusStepOut(st, n, loc, legInfo, demo) {
     order: n, task: st.task, room: `Зграда ${b.number} · ${b.short} · ${flMk(loc.level)}${u ? ` · соба ${u.room}` : ""}`, roomMk: `зграда ${b.number}, ${b.short}, ${flMk(loc.level)}${u ? `, соба ${u.room}` : ""}`,
     counter: c ? c.name : (u ? u.name : ""), floor: loc.level, loc, open_now: cs ? cs.open : null, status: cs ? cs.text : "", statusCls: cs ? cs.cls : "",
     documents_needed: st.docs || [], cost: st.cost ?? null, where_to_pay: st.pay || null, processing_time: st.proc || null, plan_b: st.planb || "",
-    step_estimate_minutes: st.min || null, needs_verification: demo, reports: c ? live(c.id) : [],
-    walk: legInfo ? (legInfo.same ? "" : `~${legInfo.min} мин пеш, ${legInfo.m} м`) : "", phase: st.phase || 0,
+    step_estimate_minutes: st.min || null, needs_verification: demo,
+    walk: legInfo && !legInfo.same ? T.mk.walkF(legInfo.min, legInfo.m) : "", walkMin: legInfo && !legInfo.same ? legInfo.min : null, walkM: legInfo && !legInfo.same ? legInfo.m : null, phase: st.phase || 0,
   };
 }
 
@@ -412,33 +443,67 @@ function planCampus(message, inst, loc, prefs) {
   });
   for (const st of outside) {
     checklist.push(...(st.docs || []));
-    steps.push({ order: steps.length + 1, task: st.task, room: st.outside, roomMk: st.outside, counter: "", floor: null, loc: null, open_now: null, status: "", documents_needed: st.docs || [], cost: st.cost ?? null, where_to_pay: null, processing_time: null, plan_b: st.planb || "", step_estimate_minutes: st.min, needs_verification: true, reports: [], walk: "" });
+    steps.push({ order: steps.length + 1, task: st.task, room: st.outside, roomMk: st.outside, counter: "", floor: null, loc: null, open_now: null, status: "", documents_needed: st.docs || [], cost: st.cost ?? null, where_to_pay: null, processing_time: null, plan_b: st.planb || "", step_estimate_minutes: st.min, needs_verification: true, walk: "" });
   }
   const [mode, travelMin, km] = travel(inst, loc);
   const total = (travelMin || 0) + walkMin + steps.filter((s) => (s.phase || 0) < 3 && s.loc).reduce((a, s) => a + (s.step_estimate_minutes || 0), 0);
   if (steps.some((s) => s.cost === null)) { warnings.push("Цената за некои чекори ја нема во податоците. Проверете ја на шалтерот."); checklist.push("Готовина или платежна картичка"); }
-  warnings.push("Редиците се од пријави на корисници. Пријавите означени како примерни се само за демо.");
   if (demo) warnings.push(inst.data_note);
   const names = matched.map((s) => s.name.toLowerCase()).join(" и ");
   return emptyPlan({
     institution_id: inst.id, summary: [`Ќе завршите: ${names} во ${inst.name.mk}.`, ...explain].join(" "),
     clarifying_questions: uniq(questions).slice(0, 2), pre_visit_checklist: uniq(checklist),
     total_estimate: { minutes: total || null, confidence: "low" },
-    route_to_institution: { mode, entrance: NODE[gate].gate, gate, km, instructions: [km !== null ? `Растојание по права линија: околу ${km.toFixed(1)} км.` : "", accessText(inst, mode), `Влезете низ: ${NODE[gate].gate}.`].filter(Boolean).join(" ") },
+    route_to_institution: { mode, entrance: NODE[gate].gate, gate, km, instructions: [km !== null ? `Растојание по права линија: околу ${km.toFixed(1)} км.` : "", accessText(inst, mode)].filter(Boolean).join(" ") },
     steps, warnings: uniq(warnings), last_updated: inst.last_updated, croute: route,
   });
 }
+// Насоки до едно место. Без task: „Насоки до тука: <место>“ на јазикот на корисникот (се пресметува при прикажување).
 function planToCampus(inst, loc, lg, task) {
   const gate = chooseGate(loc.b, lg), l = leg(legStart(gate), loc.b), demo = inst.data_status === "demo";
-  const out = campusStepOut({ task: task || t().dirHere, docs: [], cost: null, min: 5 }, 1, loc, l, demo);
+  const out = campusStepOut({ task: task || `${T.mk.dirHere}: ${placeLabel(loc, "mk")}`, docs: [], cost: null, min: 5 }, 1, loc, l, demo);
+  if (!task) out.go = true;
   const [mode, travelMin, km] = travel(inst, lg);
   return emptyPlan({
     institution_id: inst.id, summary: `${out.counter || CB[loc.b].short}: ${out.roomMk}.`, steps: [out],
     total_estimate: { minutes: (travelMin || 0) + (l?.min || 0) || null, confidence: "low" },
-    route_to_institution: { mode, entrance: NODE[gate].gate, gate, km, instructions: `${accessText(inst, mode)} Влезете низ: ${NODE[gate].gate}.`.trim() },
+    route_to_institution: { mode, entrance: NODE[gate].gate, gate, km, instructions: accessText(inst, mode) },
     warnings: out.open_now === false && out.status ? [`${out.counter}: ${out.status}.`, inst.data_note] : [inst.data_note], last_updated: inst.last_updated,
-    croute: { gate, P: l ? l.P : [], stops: [{ b: loc.b, n: 1 }] },
+    croute: { gate, P: l ? l.P : [], stops: [{ b: loc.b, n: 1 }] }, goLoc: task ? null : loc,
   });
+}
+// Име на местото (шалтер, одделение или зграда) на даден јазик
+function placeLabel(loc, lang) {
+  const b = CB[loc.b], u = b.floors.find((x) => x.level === loc.level)?.units[loc.ui];
+  return tx(u ? u.name : b.short, lang);
+}
+// „Зграда 7 · Интерни клиники · Приземје · соба 001“ на даден јазик
+function locText(loc, lang) {
+  const L_ = T[lang], b = CB[loc.b], u = b.floors.find((x) => x.level === loc.level)?.units[loc.ui];
+  const f = loc.level === 0 ? L_.ground : loc.level < 0 ? L_.basement : `${L_.floor} ${loc.level}`;
+  return `${L_.bld} ${b.number} · ${tx(b.short, lang)} · ${f}${u ? ` · ${L_.room.toLowerCase()} ${u.room}` : ""}`;
+}
+// Делови од чекор што зависат од местото, на даден јазик (имињата и статусот доаѓаат од податоците).
+function stepPlace(s, lang) {
+  if (!s.loc) return { counter: s.counter, room: s.room, status: s.status, cls: s.statusCls || "" };
+  const c = s.loc.ctr ? CTR[s.loc.ctr]?.c : null, u = CB[s.loc.b].floors.find((x) => x.level === s.loc.level)?.units[s.loc.ui];
+  const cs = c ? ctrStatus(c, lang) : null;
+  return { counter: c ? tx(c.name, lang) : u ? tx(u.name, lang) : "", room: locText(s.loc, lang), status: cs ? (s.open_now === true && !cs.open ? s.status : cs.text) : s.status, cls: cs ? (s.open_now === true && !cs.open ? s.statusCls || "" : cs.cls) : s.statusCls || "" };
+}
+// Рутата на постоечки план, повторно пресметана од избраниот влез (S.gate).
+function recroute(p) {
+  if (!p?.croute || !S.gate || !NODE[S.gate]) return;
+  let from = legStart(S.gate), cur = null;
+  const P = [];
+  p.steps.forEach((s) => {
+    if (!s.loc || (s.phase || 0) >= 3) return;
+    if (s.loc.b === cur) return;
+    const lg = leg(from, s.loc.b);
+    if (lg) { P.push(...(P.length ? lg.P.slice(1) : lg.P)); s.walk = T.mk.walkF(lg.min, lg.m); s.walkMin = lg.min; s.walkM = lg.m; }
+    from = { node: CB[s.loc.b].node, p: CB[s.loc.b].ent }; cur = s.loc.b;
+  });
+  p.croute = { ...p.croute, gate: S.gate, P };
+  if (p.route_to_institution) { p.route_to_institution.gate = S.gate; p.route_to_institution.entrance = NODE[S.gate].gate; }
 }
 function emergencyCampus(inst, lang, loc, text) {
   const tx = EMERGENCY_TEXT[lang] || EMERGENCY_TEXT.mk;
@@ -617,12 +682,16 @@ const S = {
   lang: store.get("lang", "mk"),
   prefs: { step_free: !!prefs0.step_free, large_text: !!(prefs0.large_text || prefs0.senior), voice_out: prefs0.voice_out ?? true, hands_free: prefs0.hands_free ?? false, rate: prefs0.rate ?? 1, voice: prefs0.voice ?? "auto" },
   place: null, inst: null, me: null, plan: null, source: null, route: [], stops: [], floor: 0, found: null,
-  tab: "home", stage: null, gate: null, inB: "B07", inLevel: 0, inUnit: null, inCtr: null, cview: { x: 0, y: 0, w: CW, h: CH }, cfit: false, sel: null, rform: null, country: false,
+  tab: "home", stage: null, gate: store.get("gate", null), inB: "B07", inLevel: 0, inUnit: null, inCtr: null, cview: { x: 0, y: 0, w: CW, h: CH }, cfit: false, sel: null, country: false,
+  live: { on: false, follow: true, last: null, outWarned: false },
 };
+if (S.gate && !NODE[S.gate]) S.gate = null;
 const t = () => T[S.lang];
 const nameOf = (p) => p.name[S.lang] || p.name.mk;
-const ICON = { hospital: "Б", health_center: "З", administration: "И" };
-const summarize = (i) => ({ id: i.id, type: i.type, name: i.name, city: i.city, address: i.address, coords: i.coords, indoor: true });
+const ICON = { hospital: "Б", health_center: "З", administration: "И", mall: "Т" };
+// Места со план „наскоро“ (на пр. МВР): се гледаат на мапата, но уште немаат насоки.
+const SOON = new Set(PD.soon || []);
+const summarize = (i) => ({ id: i.id, type: i.type, name: i.name, city: i.city, address: i.address, coords: i.coords, indoor: !SOON.has(i.id) });
 const PLACES = [...Object.values(INSTS).map(summarize), ...PD.pins.map((p) => ({ ...p, indoor: false }))];
 
 function toast(msg, ms = 4200) {
@@ -675,7 +744,7 @@ function setMe(lat, lng) {
   else meMarker = L.marker([lat, lng], { icon: L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), title: t().you, zIndexOffset: 1000 }).addTo(map);
   store.set("me", S.me);
 }
-map.on("click", (e) => { setMe(e.latlng.lat, e.latlng.lng); toast(t().locSet); });
+map.on("click", (e) => { if (S.live.on) return; setMe(e.latlng.lat, e.latlng.lng); toast(t().locSet); });
 $("#locBtn").addEventListener("click", () => {
   if (!navigator.geolocation) { toast(t().locFail); return; }
   navigator.geolocation.getCurrentPosition((pos) => { setMe(pos.coords.latitude, pos.coords.longitude); map.flyTo([pos.coords.latitude, pos.coords.longitude], 13); toast(t().locSet); }, () => toast(t().locFail), { enableHighAccuracy: true, timeout: 10000 });
@@ -692,7 +761,7 @@ function drawCampusBase() {
   sel("polygon", { points: pts(hull(BUILDINGS.filter((b) => b.kind !== "faculty").flatMap((b) => b.poly))), class: "campus", "stroke-width": 40, "stroke-linejoin": "round" }, g);
   sel("ellipse", { cx: 790, cy: 400, rx: 70, ry: 45, class: "lawn", transform: "rotate(-30 790 400)" }, g);
   CR.streets.forEach(([name, line], i) => { const d = "M" + line.map((p) => p.join(",")).join("L"); sel("path", { d, class: "rd0", "stroke-width": 16 }, g); sel("path", { d, class: "rd1", "stroke-width": 12, id: "st" + i }, g); });
-  CR.streets.forEach(([name], i) => { if (!name) return; const tx = sel("text", { class: "rdt", dy: "3.5", "font-size": 9 }, g); sel("textPath", { href: "#st" + i, startOffset: "35%" }, tx).textContent = name; });
+  CR.streets.forEach(([name], i) => { if (!name) return; const te = sel("text", { class: "rdt", dy: "3.5", "font-size": 9 }, g); sel("textPath", { href: "#st" + i, startOffset: "35%" }, te).textContent = tx(name, S.lang); });
   CR.parking.forEach((p) => { sel("polygon", { points: pts(p), class: "pk" }, g); const [x, y] = cen(p); if (!GATES.some((n) => Math.hypot(n.p[0] - x, n.p[1] - y) < 40)) sel("text", { x, y, class: "pkt", "font-size": 14 }, g).textContent = "P"; });
   const gw = $("#gWalk"); gw.innerHTML = "";
   CR.edges.split(" ").forEach((e) => { const [a, b] = e.split("-"); sel("line", { x1: NODE[a].p[0], y1: NODE[a].p[1], x2: NODE[b].p[0], y2: NODE[b].p[1], class: "walk" }, gw); });
@@ -704,23 +773,22 @@ function drawCampus() {
   BUILDINGS.forEach((b) => {
     sel("polygon", { points: pts(b.poly), class: "shd", transform: "translate(2.5,3.5)" }, gs);
     const p = sel("polygon", { points: pts(b.poly), class: `b ${b.kind}${b.id === S.sel ? " sel" : stopB.has(b.id) ? " stop" : ""}`, "data-id": b.id }, g);
-    sel("title", {}, p).textContent = `${b.number}. ${b.name}`;
+    sel("title", {}, p).textContent = `${b.number}. ${tx(b.name, S.lang)}`;
   });
   drawCampusScaled();
 }
 const ck = () => { const r = csvg.getBoundingClientRect(); return Math.min(r.width / S.cview.w, r.height / S.cview.h) || 1; };
 function drawCampusScaled() {
-  const K = ck(), gm = $("#gMark"), gl = $("#gLbl"), gr = $("#gRep");
-  gm.innerHTML = ""; gl.innerHTML = ""; gr.innerHTML = "";
-  GATES.forEach((n) => { const tx = n.gate.split(" – ")[0], w = (tx.length * 6.6 + 14) / K, h = 20 / K, g = sel("g", { class: "gate", transform: `translate(${n.p[0] - w / 2},${n.p[1] - h / 2})` }, gm); sel("rect", { width: w, height: h, rx: h / 2 }, g); sel("text", { x: 7 / K, y: h / 2, "font-size": 11 / K }, g).textContent = tx; sel("title", {}, g).textContent = n.gate; });
+  const K = ck(), gm = $("#gMark"), gl = $("#gLbl");
+  gm.innerHTML = ""; gl.innerHTML = "";
+  // влезовите и паркингот: допир го избира почетокот на рутата
+  GATES.forEach((n) => { const lb = gateName(n.id, S.lang, true), w = (lb.length * 6.6 + 14) / K, h = 20 / K, g = sel("g", { class: `gate${n.id === S.gate ? " on" : ""}`, "data-gate": n.id, transform: `translate(${n.p[0] - w / 2},${n.p[1] - h / 2})`, style: "cursor:pointer" }, gm); sel("rect", { width: w, height: h, rx: h / 2 }, g); sel("text", { x: 7 / K, y: h / 2, "font-size": 11 / K }, g).textContent = lb; sel("title", {}, g).textContent = gateName(n.id, S.lang); });
   const showL = K >= 1.25;
   BUILDINGS.forEach((b) => {
     const [x, y] = cen(b.poly), s = b.id === S.sel, em = b.id === "B05", r = (s ? 13 : 10) / K;
     const g = sel("g", { class: `badge${em ? " em" : ""}`, "data-id": b.id, transform: `translate(${x},${y})`, style: "cursor:pointer" }, gl);
     sel("circle", { r }, g); sel("text", { "font-size": (s ? 13 : 10.5) / K }, g).textContent = em ? "+" : b.number;
-    if (showL || s) sel("text", { x, y: y + r + 11 / K, class: "lbl", "font-size": (s ? 13.5 : 11) / K }, gl).textContent = b.short;
-    const n = b.floors.flatMap((f) => f.units.flatMap((u) => u.ctrs)).reduce((a, c) => a + live(c.id).length, 0);
-    if (n) { const gg = sel("g", { class: "rep", transform: `translate(${x + 12 / K},${y - 12 / K})` }, gr); sel("circle", { r: 7.5 / K }, gg); sel("text", { "font-size": 9.5 / K }, gg).textContent = "!"; }
+    if (showL || s) sel("text", { x, y: y + r + 11 / K, class: "lbl", "font-size": (s ? 13.5 : 11) / K }, gl).textContent = tx(b.short, S.lang);
   });
   const g = $("#gRoute"); g.innerHTML = "";
   const cr = S.plan?.croute;
@@ -733,6 +801,7 @@ function drawCampusScaled() {
     const seen = {};
     cr.stops.forEach((s) => { const [x, y] = cen(CB[s.b].poly), k = (seen[s.b] = (seen[s.b] || 0) + 1) - 1, gg = sel("g", { class: "stopn", transform: `translate(${x - 16 / K + k * 22 / K},${y - 22 / K})` }, g); sel("circle", { r: 11 / K }, gg); sel("text", { "font-size": 12 / K }, gg).textContent = s.n; });
   }
+  if (S.live.on) drawLiveCampus();
 }
 function setCView(v) { const r = csvg.getBoundingClientRect(), asp = r.width / r.height || 1.3; v.w = Math.max(70, Math.min(CW * 1.6, v.w)); v.h = v.w / asp; S.cview = v; csvg.setAttribute("viewBox", `${v.x} ${v.y} ${v.w} ${v.h}`); drawCampusScaled(); }
 function cfit() { const r = csvg.getBoundingClientRect(), asp = r.width / r.height || 1.3, bx = [130, 20, 830, 650]; let w = bx[2] - bx[0], h = bx[3] - bx[1]; if (w / h < asp) w = h * asp; else h = w / asp; setCView({ x: (bx[0] + bx[2]) / 2 - w / 2, y: (bx[1] + bx[3]) / 2 - h / 2, w }); }
@@ -740,11 +809,14 @@ function czoom(f, cx, cy) { const v = S.cview, nw = Math.max(70, Math.min(CW * 1
 function cframe(P) { const r = csvg.getBoundingClientRect(), asp = r.width / r.height || 1.3, xs = P.map((p) => p[0]), ys = P.map((p) => p[1]), pad = 60; const x0 = Math.min(...xs) - pad, x1 = Math.max(...xs) + pad, y0 = Math.min(...ys) - pad, y1 = Math.max(...ys) + pad; let w = x1 - x0, h = y1 - y0; if (w / h < asp) w = h * asp; w = Math.max(w, 260); setCView({ x: (x0 + x1) / 2 - w / 2, y: (y0 + y1) / 2 - w / asp / 2, w }); }
 const toSvg = (e) => { const p = csvg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; return p.matrixTransform(csvg.getScreenCTM().inverse()); };
 function frameRoute() { const cr = S.plan?.croute; if (cr && cr.P.length) cframe([...cr.P, ...cr.stops.flatMap((s) => CB[s.b].poly)]); }
+$("#zIn").addEventListener("click", () => livePause());
+$("#zOut").addEventListener("click", () => livePause());
+$("#zFit").addEventListener("click", () => livePause());
 $("#zIn").addEventListener("click", () => czoom(0.7, S.cview.x + S.cview.w / 2, S.cview.y + S.cview.h / 2));
 $("#zOut").addEventListener("click", () => czoom(1 / 0.7, S.cview.x + S.cview.w / 2, S.cview.y + S.cview.h / 2));
 $("#zFit").addEventListener("click", cfit);
 $("#toCountry").addEventListener("click", () => { S.country = true; showStage("country"); map.setView([41.6, 21.7], 8); });
-csvg.addEventListener("wheel", (e) => { e.preventDefault(); const p = toSvg(e); czoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
+csvg.addEventListener("wheel", (e) => { e.preventDefault(); livePause(); const p = toSvg(e); czoom(e.deltaY > 0 ? 1.15 : 1 / 1.15, p.x, p.y); }, { passive: false });
 const ptr = new Map(); let drag = null;
 csvg.addEventListener("pointerdown", (e) => {
   csvg.setPointerCapture(e.pointerId); ptr.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -753,12 +825,13 @@ csvg.addEventListener("pointerdown", (e) => {
 });
 csvg.addEventListener("pointermove", (e) => {
   if (!ptr.has(e.pointerId)) return; ptr.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (!drag) return;
-  if (drag.kind === "pinch" && ptr.size === 2) { const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y), c = toSvg({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }); czoom(drag.d / d, c.x, c.y); drag.d = d; return; }
-  if (drag.kind === "pan") { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; csvg.classList.add("pan"); } if (drag.moved) { const K = ck(); setCView({ x: drag.v.x - dx / K, y: drag.v.y - dy / K, w: drag.v.w }); } }
+  if (drag.kind === "pinch" && ptr.size === 2) { livePause(); const [a, b] = [...ptr.values()], d = Math.hypot(a.x - b.x, a.y - b.y), c = toSvg({ clientX: (a.x + b.x) / 2, clientY: (a.y + b.y) / 2 }); czoom(drag.d / d, c.x, c.y); drag.d = d; return; }
+  if (drag.kind === "pan") { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 4) { drag.moved = true; csvg.classList.add("pan"); livePause(); } if (drag.moved) { const K = ck(); setCView({ x: drag.v.x - dx / K, y: drag.v.y - dy / K, w: drag.v.w }); } }
 });
 const cup = (e) => {
   ptr.delete(e.pointerId); csvg.classList.remove("pan");
-  if (drag?.kind === "pan" && !drag.moved) { const g = drag.target.closest("[data-id]"); if (g) showBuildingCard(g.dataset.id); else { S.sel = null; $("#bCard").hidden = true; drawCampus(); } }
+  if (drag?.kind === "pan" && !drag.moved && drag.target.closest("[data-gate]")) setGate(drag.target.closest("[data-gate]").dataset.gate);
+  else if (drag?.kind === "pan" && !drag.moved) { const g = drag.target.closest("[data-id]"); if (g) showBuildingCard(g.dataset.id); else { S.sel = null; $("#bCard").hidden = true; drawCampus(); } }
   if (ptr.size === 0) drag = null;
 };
 csvg.addEventListener("pointerup", cup); csvg.addEventListener("pointercancel", cup);
@@ -769,27 +842,127 @@ function showBuildingCard(id) {
   S.sel = id; drawCampus();
   const b = CB[id], L_ = t(), all = b.floors.flatMap((f) => f.units.flatMap((u) => u.ctrs)), openN = all.filter((c) => ctrStatus(c).open).length;
   $("#bCard").hidden = false;
-  $("#bCard").innerHTML = `<h2>${b.number}. ${esc(b.name)}</h2>${all.length ? `<p>${esc(L_.openCount(openN, all.length))}</p>` : `<p>${esc(L_.noFloors)}</p>`}
+  $("#bCard").innerHTML = `<h2>${b.number}. ${esc(tx(b.name, S.lang))}</h2>${all.length ? `<p>${esc(L_.openCount(openN, all.length))}</p>` : `<p>${esc(L_.noFloors)}</p>`}
     <div class="acts">${b.floors.length ? `<button class="btn red" data-act="dir">${ico("walk")}${L_.dirHere}</button><button class="btn" data-act="in">${ico("bld")}${L_.seeIn}</button>` : ""}</div>`;
 }
 $("#bCard").addEventListener("click", (e) => {
   const b = e.target.closest("[data-act]"); if (!b || !S.sel) return;
   const bld = CB[S.sel], loc = { b: bld.id, level: bld.floors[0].level, ui: 0, ctr: bld.floors[0].units[0]?.ctrs[0]?.id || null };
-  if (b.dataset.act === "dir") { applyPlan({ plan: planToCampus(S.inst, loc, S.me, `${t().dirHere}: ${bld.short}`), source: "local" }, { show: false }); frameRoute(); toastPlanReady(); }
+  if (b.dataset.act === "dir") { goTo(loc); frameRoute(); toastPlanReady(); }
   else { S.inB = bld.id; S.inLevel = loc.level; S.inUnit = null; setTab("inside"); }
 });
 function toastPlanReady() { if (!desktop()) toast(S.plan.summary); }
 
+// ---------- локација во живо (js/live-location.js + js/live-map.js) ----------
+// Од географски координати во координати на мапата на кампусот: афина трансформација од влезовите со позната локација.
+const GEO = (() => {
+  const P = Object.values(NODE).filter((n) => n.lat && n.lng);
+  if (P.length < 3) return null;
+  const mLat = P.reduce((a, n) => a + n.lat, 0) / P.length, mLng = P.reduce((a, n) => a + n.lng, 0) / P.length;
+  const row = (lat, lng) => [1, lng - mLng, lat - mLat];
+  const det = (m) => m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1]) - m[0][1] * (m[1][0] * m[2][2] - m[1][2] * m[2][0]) + m[0][2] * (m[1][0] * m[2][1] - m[1][1] * m[2][0]);
+  const fit = (vals) => { // најмали квадрати: (AᵀA) c = Aᵀv, решено со Крамер
+    const M = [[0, 0, 0], [0, 0, 0], [0, 0, 0]], v = [0, 0, 0];
+    P.forEach((n, i) => { const r = row(n.lat, n.lng); for (let a = 0; a < 3; a++) { v[a] += r[a] * vals[i]; for (let b = 0; b < 3; b++) M[a][b] += r[a] * r[b]; } });
+    const D = det(M);
+    return [0, 1, 2].map((k) => det(M.map((r, i) => r.map((x, j) => (j === k ? v[i] : x)))) / D);
+  };
+  const cx = fit(P.map((n) => n.p[0])), cy = fit(P.map((n) => n.p[1]));
+  return (lat, lng) => { const r = row(lat, lng); return [r[0] * cx[0] + r[1] * cx[1] + r[2] * cx[2], r[0] * cy[0] + r[1] * cy[1] + r[2] * cy[2]]; };
+})();
+const LV = window.EveryStepLive;
+const liveLayer = LV.createLeafletLiveLayer(map, { zoom: 17, isFollowing: () => S.live.follow && S.stage === "country", onUserMove: () => livePause() });
+const liveCtl = LV.mountLiveControls({ buttons: [$("#liveBtn"), $("#liveBtn2")], bar: $("#liveBar"), onStart: liveStart, onStop: () => tracker.stop(), onRecenter: liveRecenter });
+const tracker = LV.createLiveLocation({ maxAccuracy: 50, minInterval: 1000, onUpdate: liveUpdate, onError: liveError, onStatus: liveStatus });
+const live = { labels() { liveCtl.labels({ live: t().live, recenter: t().recenter, stop: t().liveStop }); if (S.live.on && S.live.last) liveCtl.set({ text: t().liveOn(S.live.last.acc) }); } };
+const inCampus = (q) => q[0] > -150 && q[0] < CW + 150 && q[1] > -150 && q[1] < CH + 150;
+function liveStart() {
+  if (!tracker.start()) return;
+  S.live.on = true; S.live.follow = true; S.live.last = null; S.live.outWarned = false;
+  if (meMarker) { meMarker.remove(); meMarker = null; }
+  liveCtl.set({ active: true, following: true, text: t().liveWait, warn: false });
+}
+function liveStatus(state, info) {
+  if (state === "waiting") liveCtl.set({ text: t().liveWait, warn: false });
+  else if (state === "weak") liveCtl.set({ text: t().liveWeak(info.acc), warn: true });
+  else if (state === "ok" && liveCtl.state.warn) liveCtl.set({ text: t().liveOn(info.acc), warn: false });
+  else if (state === "stopped") {
+    const last = S.live.last;
+    S.live.on = false; S.live.last = null;
+    liveLayer.clear(); $("#gLive").innerHTML = "";
+    if (last) setMe(last.lat, last.lng);
+    liveCtl.set({ active: false, following: true, text: "", warn: false });
+  }
+}
+function liveError(code) {
+  if (code === "denied") toast(t().geoDenied, 7000);
+  else if (code === "unsupported") toast(t().geoNone, 6000);
+  else if (code === "insecure") toast(t().geoHttps, 6000);
+  else liveCtl.set({ text: code === "timeout" ? t().geoTimeout : t().geoOff, warn: true });
+}
+function liveUpdate(p) {
+  S.live.last = p; S.me = { lat: p.lat, lng: p.lng };
+  liveLayer.draw(p);
+  drawLiveCampus();
+  liveCtl.set({ text: t().liveOn(p.acc), warn: false });
+  if (S.stage !== "campus" || !S.live.follow) return;
+  const q = GEO && GEO(p.lat, p.lng);
+  if (q && inCampus(q)) { cfollow(q); return; }
+  // надвор од кампусот: следењето продолжува на мапата на Македонија
+  if (!S.live.outWarned) { S.live.outWarned = true; toast(t().outCampus, 5000); }
+  S.country = true; showStage("country");
+}
+function livePause() {
+  cAnim++; // запри ја анимацијата на камерата
+  if (!S.live.on || !S.live.follow) return;
+  S.live.follow = false; liveCtl.set({ following: false });
+}
+function liveRecenter() {
+  S.live.follow = true; liveCtl.set({ following: true });
+  const p = S.live.last; if (!p) return;
+  if (S.stage === "campus" && GEO) { const q = GEO(p.lat, p.lng); if (inCampus(q)) cfollow(q, true); else { S.country = true; showStage("country"); } }
+  else liveLayer.recenter(p);
+}
+// Сина точка, круг за точноста, стрелка за правецот и изоден пат на мапата на кампусот.
+function drawLiveCampus() {
+  const g = $("#gLive"); if (!g) return;
+  g.innerHTML = "";
+  const p = S.live.last; if (!S.live.on || !p || !GEO) return;
+  const K = ck(), q = GEO(p.lat, p.lng);
+  if (p.path?.length > 1) sel("polyline", { points: p.path.map((x) => GEO(x.lat, x.lng).join(",")).join(" "), class: "lv-trail" }, g);
+  sel("circle", { cx: q[0], cy: q[1], r: Math.max(p.acc / MPP, 8 / K), class: "lv-acc" }, g);
+  if (p.heading != null) {
+    // правецот на екранот: проекција на точка 10 м напред
+    const h = (p.heading * Math.PI) / 180, a = GEO(p.lat + (Math.cos(h) * 10) / 111320, p.lng + (Math.sin(h) * 10) / (111320 * Math.cos((p.lat * Math.PI) / 180)));
+    const ang = (Math.atan2(a[1] - q[1], a[0] - q[0]) * 180) / Math.PI + 90;
+    sel("path", { d: `M0,${-19 / K} L${7 / K},${-9 / K} L${-7 / K},${-9 / K} Z`, class: "lv-arrow", transform: `translate(${q[0]},${q[1]}) rotate(${ang})` }, g);
+  }
+  sel("circle", { cx: q[0], cy: q[1], r: 8 / K, class: "lv-dot" }, g);
+}
+// Камерата на кампусот мазно оди до точката (без скокови), со зум погоден за пешачење.
+let cAnim = 0;
+function cfollow(q, force) {
+  const v0 = { ...S.cview }, w1 = force ? 260 : Math.min(Math.max(v0.w, 180), 340), v1 = { x: q[0] - w1 / 2, y: q[1] - (w1 / ((v0.w / v0.h) || 1.3)) / 2, w: w1 };
+  const id = ++cAnim, t0 = performance.now(), D = 700;
+  const step = (now) => {
+    if (id !== cAnim) return;
+    const k = Math.min(1, (now - t0) / D), e = 1 - (1 - k) ** 3;
+    setCView({ x: v0.x + (v1.x - v0.x) * e, y: v0.y + (v1.y - v0.y) * e, w: v0.w + (v1.w - v0.w) * e });
+    if (k < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+
 // ---------- избор на место ----------
 async function selectPlace(id, { quiet = false } = {}) {
   const p = PLACES.find((x) => x.id === id) || PLACES[0];
-  S.place = p; S.inst = INSTS[p.id] || null; S.plan = null; S.route = []; S.stops = []; S.found = null; S.sel = null; S.gate = null;
+  S.place = p; S.inst = p.indoor ? INSTS[p.id] || null : null; S.plan = null; S.route = []; S.stops = []; S.found = null; S.sel = null;
   store.set("place", p.id);
   $("#placeName").textContent = nameOf(p);
   drawMarkers();
   if (S.inst?.model === "bldg") { S.floor = 0; }
   if (S.inst?.model === "campus") { S.inB = "B07"; S.inLevel = 0; S.inUnit = null; }
-  renderQuick(); renderPlan();
+  renderQuick(); renderPlan(); renderRouteBox();
   if (!quiet && S.stage === "country" && $("#map").clientWidth) map.setView(p.coords, Math.max(map.getZoom(), 11));
   if (S.stage === "inside") drawInside();
   if (S.stage === "campus") { if (S.inst?.model !== "campus") showStage("country"); else drawCampus(); }
@@ -810,6 +983,45 @@ function renderQuick() {
   const type = S.place?.type === "administration" ? "administration" : "hospital";
   $("#quick").innerHTML = t().tiles[type].map(([label, icon, q]) => `<button type="button" data-q="${esc(q)}">${ico(icon)}${esc(label)}</button>`).join("");
 }
+// ---------- почетна: од каде доаѓате (влез или паркинг) и каде одите ----------
+const START_IDS = ["G1", "G2", "G3", "GP"].filter((id) => NODE[id]);
+function renderRouteBox() {
+  const box = $("#routeBox"), on = S.inst?.model === "campus";
+  box.hidden = !on;
+  if (!on) return;
+  const L_ = t();
+  $("#fromChips").innerHTML = [["", L_.fromAuto, "loc"], ...START_IDS.map((id) => [id, gateName(id, S.lang, true), id === "GP" ? "car" : "pin"])]
+    .map(([id, label, icon]) => `<button type="button" role="radio" aria-checked="${(S.gate || "") === id}" data-gate="${id}" title="${esc(id ? gateName(id, S.lang) : label)}">${ico(icon)}${esc(label)}</button>`).join("");
+  const cur = $("#toSel").value;
+  $("#toSel").innerHTML = `<option value="">${esc(L_.toPh)}</option>` + BUILDINGS.filter((b) => b.floors.length).sort((a, c) => a.number - c.number).map((b) =>
+    `<optgroup label="${b.number}. ${esc(tx(b.short, S.lang))}">${b.floors.flatMap((f) => f.units.map((u, ui) => `<option value="${b.id}|${f.level}|${ui}">${esc(tx(u.name, S.lang))} · ${esc(fl(f.level))}</option>`)).join("")}</optgroup>`).join("");
+  $("#toSel").value = cur;
+}
+// Нов почеток: се паметат на уредот, а рутата на екранот се пресметува одново.
+function setGate(id) {
+  S.gate = id && NODE[id] ? id : null;
+  store.set("gate", S.gate);
+  renderRouteBox();
+  if (S.plan?.croute) {
+    if (S.gate) { recroute(S.plan); if (S.planOrig?.plan && S.planOrig.plan !== S.plan) recroute(S.planOrig.plan); }
+    renderPlan();
+    if (S.stage === "campus") { drawCampus(); frameRoute(); }
+  } else if (S.stage === "campus") drawCampusScaled();
+  if (S.gate) toast(t().startAt(gateName(S.gate, S.lang)), 2500);
+}
+$("#fromChips").addEventListener("click", (e) => { const b = e.target.closest("[data-gate]"); if (b) setGate(b.dataset.gate); });
+$("#toSel").addEventListener("change", (e) => {
+  if (!e.target.value || !S.inst) return;
+  const [b, level, ui] = e.target.value.split("|"), u = CB[b].floors.find((f) => f.level === Number(level)).units[Number(ui)];
+  goTo({ b, level: Number(level), ui: Number(ui), ctr: u.ctrs[0]?.id || null }, true);
+});
+// Насоки до едно место во кампусот (од картичка на зграда, „Внатре“ или изборот „Каде одите?“)
+function goTo(loc, show = false) {
+  stopReading();
+  applyPlan({ plan: planToCampus(S.inst, loc, S.me), source: "local" }, { show });
+  S.planOrig = { plan: S.plan, source: "local", keep: false };
+}
+
 $("#quick").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (b) { $("#msg").value = b.dataset.q; runPlan(b.dataset.q, { local: true }); } });
 $("#msg").value = store.get("draft", "");
 $("#msg").addEventListener("input", () => store.set("draft", $("#msg").value));
@@ -888,29 +1100,32 @@ function renderPlan() {
   const mins = p.total_estimate.minutes, r = p.route_to_institution;
   const destCoords = r?.gate && NODE[r.gate]?.lat ? [NODE[r.gate].lat, NODE[r.gate].lng] : S.place?.coords;
   const gm = destCoords && `https://www.google.com/maps/dir/?api=1${S.me ? `&origin=${S.me.lat},${S.me.lng}` : ""}&destination=${destCoords[0]},${destCoords[1]}&travelmode=${{ walk: "walking", bus: "transit", car: "driving" }[r?.mode] || "transit"}`;
+  const sp = p.steps.map((s) => stepPlace(s, S.lang));
+  const summary = p.goLoc && sp[0] ? `${placeLabel(p.goLoc, S.lang)}: ${sp[0].room}.` : p.summary;
   let h = `<div class="res">`;
-  if (p.emergency) h += `<div class="sosbox"><p><b>${esc(L_.emergency)}.</b> ${esc(p.summary)}</p><p><a href="tel:194">194</a><a href="tel:112">112</a></p></div>`;
-  else if (p.ai) h += `<div class="aibox"><span>${esc(L_.assistant)}</span><p>${esc(p.ai)}</p></div><p class="summary sm">${esc(p.summary)}</p>`;
-  else h += `<p class="summary">${esc(p.summary)}</p>`;
+  if (p.emergency) h += `<div class="sosbox"><p><b>${esc(L_.emergency)}.</b> ${esc(summary)}</p><p><a href="tel:194">194</a><a href="tel:112">112</a></p></div>`;
+  else if (p.ai) h += `<div class="aibox"><span>${esc(L_.assistant)}</span><p>${esc(p.ai)}</p></div><p class="summary sm">${esc(summary)}</p>`;
+  else h += `<p class="summary">${esc(summary)}</p>`;
   if (p.clarifying_questions.length) h += `<div class="qs">${p.clarifying_questions.map((q) => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`;
   if (p.steps.length) {
     if (!p.emergency) h += `<div class="facts"><span><b>${mins ? `~${mins}` : "—"}</b> ${esc(L_.min)} ${mins ? `(${esc(L_.total)})` : ""}</span><span><b>${p.steps.length}</b> ${esc(L_.steps)}</span></div>`;
     h += `<div class="acts"><button class="btn red" id="showRoute">${ico(p.croute ? "map" : "bld")}${esc(L_.showRoute)}</button></div>`;
     h += `<div class="readbar" id="readbar"><button class="btn sm" id="rPlay">${ico("play")}<span>${esc(L_.listen)}</span></button><button class="btn sm" id="rPrev" aria-label="${esc(L_.prev)}">${ico("prev")}</button><button class="btn sm" id="rNext" aria-label="${esc(L_.next)}">${ico("next")}</button></div>`;
-    h += `<ol class="steps">${p.steps.map((s, i) => `
+    h += `<ol class="steps">${p.steps.map((s, i) => { const x = sp[i], walk = s.walkMin ? L_.walkF(s.walkMin, s.walkM) : s.walk, task = s.go && s.loc ? `${L_.dirHere}: ${placeLabel(s.loc, S.lang)}` : s.task; return `
       <li class="step" data-i="${i}">
-        <button class="sh" data-go="${i}"><span class="num">${s.order}</span><span><b>${esc(s.task)}</b><span class="where">${esc(s.counter ? `${s.counter} · ${s.room}` : s.room)}</span></span>${s.loc || s.map_node_id ? ico("chev") : ""}</button>
-        <div class="meta">${s.status ? `<span class="chip ${s.statusCls || ""}">${esc(s.status)}</span>` : ""}${(s.reports || []).map(repChip).join("")}${s.walk ? `<span class="chip">${ico("walk").replace('class="i"', 'class="i" style="width:16px;height:16px"')} ${esc(s.walk)}</span>` : ""}</div>
+        <button class="sh" data-go="${i}"><span class="num">${s.order}</span><span><b>${esc(task)}</b><span class="where">${esc(x.counter ? `${x.counter} · ${x.room}` : x.room)}</span></span>${s.loc || s.map_node_id ? ico("chev") : ""}</button>
+        <div class="meta">${x.status ? `<span class="chip ${x.cls}">${esc(x.status)}</span>` : ""}${walk ? `<span class="chip">${ico("walk").replace('class="i"', 'class="i" style="width:16px;height:16px"')} ${esc(walk)}</span>` : ""}</div>
         ${s.documents_needed.length || s.cost || s.where_to_pay || s.processing_time || s.plan_b ? `<details><summary>${esc(L_.more)}</summary>
           ${s.documents_needed.length ? `<p class="small"><b>${esc(L_.bring)}:</b></p><ul class="docs">${s.documents_needed.map((d) => `<li>${esc(d)}</li>`).join("")}</ul>` : ""}
           ${s.cost ? `<p class="small"><b>${esc(L_.cost)}:</b> ${esc(s.cost)}</p>` : ""}${s.where_to_pay ? `<p class="small"><b>${esc(L_.pay)}:</b> ${esc(s.where_to_pay)}</p>` : ""}
           ${s.processing_time ? `<p class="small"><b>${esc(L_.proc)}:</b> ${esc(s.processing_time)}</p>` : ""}${s.plan_b ? `<p class="small"><b>${esc(L_.planB)}:</b> ${esc(s.plan_b)}</p>` : ""}
         </details>` : ""}
-      </li>`).join("")}</ol>`;
+      </li>`; }).join("")}</ol>`;
   }
   if (p.pre_visit_checklist.length) h += `<h3>${esc(L_.bring)}</h3><ul class="check">${p.pre_visit_checklist.map((c, i) => `<li><label><input type="checkbox" id="chk${i}"><span>${esc(c)}</span></label></li>`).join("")}</ul><button type="button" class="btn sm" id="copyList" style="margin-top:6px">${esc(L_.copy)}</button>`;
-  if (r) h += `<h3>${esc(L_.getThere)}</h3><p class="small" style="color:var(--ink)"><b>${esc(r.entrance)}</b><br>${esc(r.instructions)}</p>${gm ? `<a class="btn sm" href="${esc(gm)}" target="_blank" rel="noopener">${ico("map")}${esc(L_.gmaps)}</a>` : ""}`;
-  if (p.warnings.length) h += `<div class="notes"><details><summary>${esc(L_.notes)} (${p.warnings.length})</summary><ul>${p.warnings.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></details></div>`;
+  if (r) h += `<h3>${esc(L_.getThere)}</h3><p class="small" style="color:var(--ink)"><b>${esc(r.gate && NODE[r.gate] ? gateName(r.gate, S.lang) : r.entrance)}</b>${r.instructions ? `<br>${esc(r.instructions)}` : ""}</p>${gm ? `<a class="btn sm" href="${esc(gm)}" target="_blank" rel="noopener">${ico("map")}${esc(L_.gmaps)}</a>` : ""}`;
+  const warns = p.croute && !p.emergency ? [L_.roomsSample, ...p.warnings] : p.warnings;
+  if (warns.length) h += `<div class="notes"><details><summary>${esc(L_.notes)} (${warns.length})</summary><ul>${warns.map((w) => `<li>${esc(w)}</li>`).join("")}</ul></details></div>`;
   h += `<p class="src">${esc(L_.demo)}${p.last_updated ? ` · ${esc(p.last_updated)}` : ""}</p></div>`;
   $("#result").innerHTML = h;
   $("#intro").hidden = true;
@@ -960,41 +1175,38 @@ function drawInside() {
 function drawInsideCampus() {
   const L_ = t(), b = CB[S.inB] || CB.B07;
   $("#bSel").hidden = false;
-  $("#bSel").innerHTML = BUILDINGS.filter((x) => x.floors.length).sort((a, c) => a.number - c.number).map((x) => `<option value="${x.id}"${x.id === b.id ? " selected" : ""}>${x.number}. ${esc(x.short)}</option>`).join("");
-  $("#inTitle").textContent = `${b.number}. ${b.name}`;
+  $("#bSel").innerHTML = BUILDINGS.filter((x) => x.floors.length).sort((a, c) => a.number - c.number).map((x) => `<option value="${x.id}"${x.id === b.id ? " selected" : ""}>${x.number}. ${esc(tx(x.short, S.lang))}</option>`).join("");
+  $("#inTitle").textContent = `${b.number}. ${tx(b.name, S.lang)}`;
   const stops = (S.plan?.steps || []).filter((s) => s.loc?.b === b.id);
-  $("#inSub").textContent = stops.length ? stops.map((s) => `${s.order}. ${s.task}`).join(" · ") : nameOf(S.place);
+  $("#inSub").textContent = stops.length ? stops.map((s) => `${s.order}. ${s.go ? `${L_.dirHere}: ${placeLabel(s.loc, S.lang)}` : s.task}`).join(" · ") : nameOf(S.place);
   if (!b.floors.some((f) => f.level === S.inLevel)) { S.inLevel = b.floors[0].level; S.inUnit = null; }
   const has = new Set(stops.map((s) => s.loc.level));
   $("#floors").innerHTML = b.floors.map((f) => `<button data-f="${f.level}" class="${f.level === S.inLevel ? "on" : ""}${has.has(f.level) ? " has" : ""}">${esc(fl(f.level))}</button>`).join("");
   const f = b.floors.find((x) => x.level === S.inLevel);
   const tgt = S.inUnit ?? stops.find((s) => s.loc.level === S.inLevel)?.loc.ui ?? -1;
   $("#planBox").innerHTML = cplan(b, S.inLevel, tgt);
-  $("#inInfo").innerHTML = f.units.map((u, ui) => `<div class="unit${ui === tgt ? " tgt" : ""}" id="unit${ui}"><h3>${esc(u.name)}<span>${esc(L_.room)} ${esc(u.room)}</span></h3>
+  $("#inInfo").innerHTML = f.units.map((u, ui) => `<div class="unit${ui === tgt ? " tgt" : ""}" id="unit${ui}"><h3>${esc(tx(u.name, S.lang))}<span>${esc(L_.room)} ${esc(u.room)}</span></h3>
     ${u.ctrs.map((c) => ctrHTML(c)).join("") || `<p class="empty">—</p>`}
     <div class="acts"><button class="btn sm" data-dir="${ui}">${ico("walk")}${esc(L_.dirHere)}</button></div></div>`).join("");
 }
 function cplan(b, level, ti) {
   const f = b.floors.find((x) => x.level === level); if (!f) return "";
-  const rooms = f.units.map((u, i) => ({ n: u.room, t: u.name, i })), fill = ["WC", "Чекална", "Магацин", "Ординација"];
+  const rooms = f.units.map((u, i) => ({ n: u.room, t: tx(u.name, S.lang), i })), fill = ["WC", "Чекална", "Магацин", "Ординација"].map((x) => tx(x, S.lang));
   while (rooms.length < 6) rooms.push({ n: "", t: fill[rooms.length % 4], i: -1 });
   const top = rooms.filter((_, i) => i % 2 === 0), bot = rooms.filter((_, i) => i % 2 === 1), Wd = 360, cw = (Wd - 70) / Math.max(top.length, bot.length);
   let s = `<svg viewBox="0 0 ${Wd} 170" role="img" aria-label="${esc(fl(level))}"><rect class="fp-bg" width="${Wd}" height="170" rx="10"/><rect class="fp-core" x="10" y="10" width="50" height="150" rx="6"/><text class="fp-m" x="35" y="60">${esc(t().lift)}</text><text class="fp-m" x="35" y="74">${esc(t().stairs)}</text><rect class="fp-corr" x="60" y="70" width="${Wd - 70}" height="30"/>`;
   if (level === 0) s += `<rect class="fp-ent" x="20" y="152" width="30" height="12" rx="3"/><text class="fp-et" x="35" y="161">${esc(t().entr)}</text>`;
-  let tx = 0, ty = 0;
-  const box = (r, x, y) => { const hit = r.i === ti; if (hit) { tx = x + cw / 2; ty = y < 70 ? 68 : 102; } const lab = r.t.length > 15 ? r.t.slice(0, 14) + "…" : r.t;
+  let qx = 0, qy = 0;
+  const box = (r, x, y) => { const hit = r.i >= 0 && r.i === ti; if (hit) { qx = x + cw / 2; qy = y < 70 ? 68 : 102; } const lab = r.t.length > 15 ? r.t.slice(0, 14) + "…" : r.t;
     return `<g class="fp-room${hit ? " hit" : ""}"${r.i >= 0 ? ` data-u="${r.i}"` : ""}><title>${esc(r.t)}</title><rect x="${x + 2}" y="${y}" width="${cw - 4}" height="58" rx="6"/>${r.n ? `<text class="fp-n" x="${x + cw / 2}" y="${y + 24}">${esc(r.n)}</text>` : ""}<text class="fp-t" x="${x + cw / 2}" y="${y + (r.n ? 42 : 34)}">${esc(lab)}</text></g>`; };
   top.forEach((r, i) => (s += box(r, 62 + i * cw, 10))); bot.forEach((r, i) => (s += box(r, 62 + i * cw, 102)));
-  if (tx) s += `<path class="fp-path" d="M35 ${level === 0 ? 150 : 85} L35 85 L${tx} 85 L${tx} ${ty}"/><circle class="fp-dot" cx="35" cy="${level === 0 ? 150 : 85}" r="4"/>`;
+  if (qx) s += `<path class="fp-path" d="M35 ${level === 0 ? 150 : 85} L35 85 L${qx} 85 L${qx} ${qy}"/><circle class="fp-dot" cx="35" cy="${level === 0 ? 150 : 85}" r="4"/>`;
   return s + "</svg>";
 }
 function ctrHTML(c) {
-  const L_ = t(), s = ctrStatus(c), rs = live(c.id);
-  return `<div class="ctr"><div class="t"><span>${esc(c.name)}</span><span class="chip ${s.cls}">${esc(s.text)}</span></div>
-    <small>${esc(describeHours(c.hours))}${c.price ? ` · ${esc(c.price)}` : ""}</small>
-    ${rs.length ? `<div class="acts">${rs.map(repChip).join("")}</div>` : ""}
-    ${S.rform === c.id ? `<div class="rform">${[["queue", 15], ["queue", 40], ["queue", 60], ["closed"], ["system_down"]].map(([ty, m]) => `<button class="mini" data-add="${ty}:${m || ""}" data-c="${esc(c.id)}">${esc(ty === "queue" ? L_.rq(m) : ty === "closed" ? L_.rc : L_.rd)}</button>`).join("")}<button class="mini" data-rform="">${esc(L_.cancel)}</button></div>`
-      : `<button class="mini" data-rform="${esc(c.id)}" style="justify-self:start">${esc(L_.report)}</button>`}</div>`;
+  const s = ctrStatus(c, S.lang);
+  return `<div class="ctr"><div class="t"><span>${esc(tx(c.name, S.lang))}</span><span class="chip ${s.cls}">${esc(s.text)}</span></div>
+    <small>${esc(describeHours(c.hours, S.lang))}${c.price ? ` · ${esc(txPrice(c.price, S.lang))}` : ""}</small></div>`;
 }
 $("#floors").addEventListener("click", (e) => { const b = e.target.closest("[data-f]"); if (!b) return; if (S.inst?.model === "campus") { S.inLevel = Number(b.dataset.f); S.inUnit = null; } else { S.floor = Number(b.dataset.f); S.found = null; } drawInside(); });
 $("#bSel").addEventListener("change", (e) => { S.inB = e.target.value; S.inLevel = CB[S.inB].floors[0].level; S.inUnit = null; drawInside(); });
@@ -1007,20 +1219,15 @@ $("#planBox").addEventListener("click", (e) => {
 });
 $("#planBox").addEventListener("keydown", (e) => { if (e.key === "Enter") { const g = e.target.closest(".room"); if (g) showRoom(g.dataset.id); } });
 function showRoom(id) {
-  const f = S.inst.floors.find((x) => x.rooms.some((r) => r.id === id)), r = f.rooms.find((x) => x.id === id), st = hoursStatus(r.hours);
-  $("#inInfo").innerHTML = `<div class="unit"><h3>${esc(r.name)}<span>${esc(fl(f.level))}</span></h3>${r.hours ? `<div class="ctr"><div class="t"><span>${esc(describeHours(r.hours))}</span><span class="chip ${st.open_now ? "ok" : "no"}">${esc(st.text)}</span></div></div>` : ""}</div>`;
+  const f = S.inst.floors.find((x) => x.rooms.some((r) => r.id === id)), r = f.rooms.find((x) => x.id === id), st = hoursStatus(r.hours, skopjeNow(), S.lang);
+  $("#inInfo").innerHTML = `<div class="unit"><h3>${esc(r.name)}<span>${esc(fl(f.level))}</span></h3>${r.hours ? `<div class="ctr"><div class="t"><span>${esc(describeHours(r.hours, S.lang))}</span><span class="chip ${st.open_now ? "ok" : "no"}">${esc(st.text)}</span></div></div>` : ""}</div>`;
 }
 $("#inInfo").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   const d = b.dataset;
-  if ("rform" in d) { S.rform = d.rform || null; drawInside(); return; }
-  if ("add" in d) {
-    const [type, m] = d.add.split(":"), r = { id: "u" + Date.now(), ctr: d.c, type, minutes: m ? Number(m) : undefined, t: Date.now(), confirms: 1 };
-    reports.push(r); store.set("reports", reports.filter((x) => !x.sample)); S.rform = null; drawInside(); drawCampusScaled(); toast(t().thanks); return;
-  }
   if ("dir" in d) {
     const bld = CB[S.inB], ui = Number(d.dir), u = bld.floors.find((x) => x.level === S.inLevel).units[ui];
-    applyPlan({ plan: planToCampus(S.inst, { b: bld.id, level: S.inLevel, ui, ctr: u.ctrs[0]?.id || null }, S.me, `${t().dirHere}: ${u.name}`), source: "local" }, { show: false });
+    goTo({ b: bld.id, level: S.inLevel, ui, ctr: u.ctrs[0]?.id || null });
     S.country = false; setTab("map"); frameRoute();
   }
 });
@@ -1047,7 +1254,7 @@ function setTab(tab) {
 function showStage(v) {
   S.stage = v;
   $("#country").hidden = v !== "country"; $("#campus").hidden = v !== "campus"; $("#inside").hidden = v !== "inside";
-  if (v === "country") { map.invalidateSize(); }
+  if (v === "country") { map.invalidateSize(); if (S.live.on && S.live.follow && S.live.last) liveLayer.recenter(S.live.last); }
   if (v === "campus") { drawCampus(); requestAnimationFrame(() => { const r = csvg.getBoundingClientRect(); if (!r.width) return; lastAsp = r.width / r.height; if (S.plan?.croute) frameRoute(); else if (!S.cfit) cfit(); S.cfit = true; }); }
   if (v === "inside") { drawInside(); $("#inside").scrollTop = 0; }
   if (desktop() && S.tab === "home") $$(".tabs button").forEach((b) => b.classList.toggle("on", b.dataset.tab === "home"));
@@ -1135,7 +1342,7 @@ function aiFacts(inst) {
 }
 async function aiRoute(message, lang) {
   const inst = S.inst, p = S.plan && !S.plan.emergency && S.plan.institution_id === inst.id ? S.plan : null;
-  const sys = `Ти си Патоказ, љубезен асистент што им помага на луѓето да се снајдат во: ${inst.name.mk}, ${inst.city}.
+  const sys = `Ти си EveryStep, љубезен асистент што им помага на луѓето да се снајдат во: ${inst.name.mk}, ${inst.city}.
 Податоци за услугите (демо). За секоја услуга: id и име, па чекорите со шалтер, место, работно време, цена и документи:
 ${aiFacts(inst)}
 ${p ? `Насоки што корисникот ги гледа сега: ${p.summary} Чекори: ${p.steps.map((s) => `${s.order}. ${s.task} (${s.counter ? s.counter + ", " : ""}${s.roomMk || s.room})`).join("; ")}` : ""}
@@ -1197,7 +1404,8 @@ async function translatePlan(plan, lang) {
   add(p, "summary"); add(p, "ai");
   ["clarifying_questions", "pre_visit_checklist", "warnings"].forEach((k) => (p[k] || []).forEach((_, i) => add(p[k], i)));
   if (p.route_to_institution) ["entrance", "instructions"].forEach((k) => add(p.route_to_institution, k));
-  (p.steps || []).forEach((st) => { TR_STEP.forEach((k) => add(st, k)); (st.documents_needed || []).forEach((_, i) => add(st.documents_needed, i)); });
+  const LOCAL = ["counter", "room", "roomMk", "status", "walk"];
+  (p.steps || []).forEach((st) => { TR_STEP.filter((k) => !st.loc || !LOCAL.includes(k)).forEach((k) => add(st, k)); (st.documents_needed || []).forEach((_, i) => add(st.documents_needed, i)); });
   const todo = [...new Set(slots.map(([o, k]) => o[k]).filter((v) => !(v in cache)))];
   const chunks = [];
   // групи до ~1200 знаци, за одговорот да собере во ограничувањето на токени
@@ -1470,10 +1678,11 @@ function planLines() {
   const rl = p.translated || "mk", W = T[rl];
   const lines = p.ai && !p.emergency ? [{ text: p.ai, step: -1, lang: p.aiLang || "mk" }] : [{ text: p.summary, step: -1, lang: rl }];
   p.steps.forEach((s, i) => {
-    let tx = `${W.rStep} ${s.order}. ${s.task}. ${s.counter ? s.counter + ", " : ""}${s.roomMk || s.room}.`;
-    if (s.status) tx += ` ${s.status}.`;
-    if (s.documents_needed.length) tx += ` ${W.rBring}: ${s.documents_needed.join(", ")}.`;
-    lines.push({ text: tx, step: i, lang: rl });
+    const x = stepPlace(s, rl), task = s.go && s.loc ? `${W.dirHere}: ${placeLabel(s.loc, rl)}` : s.task;
+    let line = `${W.rStep} ${s.order}. ${task}. ${x.counter ? x.counter + ", " : ""}${s.loc ? x.room.replace(/ · /g, ", ") : s.roomMk || s.room}.`;
+    if (x.status) line += ` ${x.status}.`;
+    if (s.documents_needed.length) line += ` ${W.rBring}: ${s.documents_needed.join(", ")}.`;
+    lines.push({ text: line, step: i, lang: rl });
   });
   if (p.emergency) lines.push({ text: T[rl].rCall, step: -1, lang: rl });
   return lines;
@@ -1565,9 +1774,10 @@ function applyLang() {
   $$("[data-i18n-ph]").forEach((el) => { el.placeholder = t()[el.dataset.i18nPh]; });
   $("#mic").setAttribute("aria-label", t().mic); $("#mic").title = t().mic;
   if (S.place) $("#placeName").textContent = nameOf(S.place);
-  renderQuick(); renderPlan(); drawMarkers();
+  renderQuick(); renderPlan(); renderRouteBox(); drawMarkers(); drawCampusBase();
   if (S.stage === "inside") drawInside();
-  if (S.stage === "campus") drawCampusScaled();
+  if (S.stage === "campus") drawCampus();
+  live.labels();
 }
 
 // ---------- старт ----------
@@ -1586,7 +1796,7 @@ if (SY) { SY.onvoiceschanged = () => { if ($("#setDlg").open) fillVoices(); else
   try { TTSC = (await window.claude?.use?.("tts")) || null; } catch { TTSC = null; }
   syncReadbar();
   if (AI.on) {
-    const probe = "Добредојдовте во Патоказ.";
+    const probe = "Добредојдовте во EveryStep.";
     try { await aiAudio(probe).catch(() => aiAudio(probe)); AI.ttsOk = true; AI.ttsFails = 0; } catch (e) { AI.ttsOk = false; console.info("AI глас (OmniVoice) не е достапен, се користи гласот на уредот.", e?.message || e); }
     syncReadbar(); if ($("#setDlg").open) fillVoices();
   }

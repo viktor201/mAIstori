@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Патоказ</title>
-<meta name="description" content="Патоказ: мапа на болници и државни институции во Македонија со план на кампусот, катовите и шалтерите. Кажете или напишете што треба да завршите и добијте чекори, рута и работно време.">
+<title>EveryStep</title>
+<meta name="description" content="EveryStep: мапа на болници и државни институции во Македонија со план на кампусот, катовите и шалтерите. Кажете или напишете што треба да завршите и добијте чекори, рута и работно време.">
 <meta name="theme-color" content="#d4111e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M16 2c-6 0-11 5-11 11 0 8 11 17 11 17s11-9 11-17c0-6-5-11-11-11z' fill='%23d4111e'/%3E%3Ccircle cx='16' cy='13' r='4.5' fill='%23fff'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Golos+Text:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-<link rel="stylesheet" href="css/style.css?v=20261212f">
+<link rel="stylesheet" href="css/style.css?v=20261212g">
 </head>
 <body data-tab="home">
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -42,13 +42,14 @@
 <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
 <symbol id="i-walk" viewBox="0 0 24 24"><circle cx="13" cy="4" r="2"/><path d="M9 21l2-6 3 3v3M10 12l1-4 4 2 2 3M11 8l-3 2-1 3"/></symbol>
 <symbol id="i-fit" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+<symbol id="i-nav" viewBox="0 0 24 24"><path d="M12 3l7 18-7-4-7 4z"/></symbol>
 <symbol id="i-cash" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></symbol>
 </svg>
 
 <header class="top">
-  <a class="brand" href="#" id="brand" aria-label="Патоказ">
+  <a class="brand" href="#" id="brand" aria-label="EveryStep">
     <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2c-6 0-11 5-11 11 0 8 11 17 11 17s11-9 11-17c0-6-5-11-11-11z" fill="#d4111e"/><circle cx="16" cy="13" r="4.5" fill="#fff"/></svg>
-    <span>Патоказ</span>
+    <span>EveryStep</span>
   </a>
   <nav class="tabs" aria-label="Мени">
     <button data-tab="home" class="on"><svg class="i"><use href="#i-home"/></svg><span data-i18n="navHome">Почетна</span></button>
@@ -71,6 +72,12 @@
       </div>
       <button id="go" class="primary" type="submit"><svg class="i"><use href="#i-search"/></svg><span data-i18n="go">Најди пат</span></button>
     </form>
+    <div id="routeBox" class="routebox" hidden>
+      <p class="rb-l" id="fromL" data-i18n="fromLbl">Од каде доаѓате?</p>
+      <div id="fromChips" class="chips" role="radiogroup" aria-labelledby="fromL"></div>
+      <label class="rb-l" for="toSel" data-i18n="toLbl">Каде одите?</label>
+      <select id="toSel"></select>
+    </div>
     <div id="intro">
       <p class="hint" data-i18n="hint">Допрете го микрофонот и кажете што ви треба, или изберете подолу.</p>
       <div id="quick" class="quick"></div>
@@ -82,16 +89,16 @@
     <div id="country" class="pane">
       <div id="map" aria-label="Мапа на Македонија"></div>
       <div id="mapNote" class="note" hidden></div>
-      <div class="ctl"><button id="locBtn" aria-label="Мојата локација" title="Мојата локација"><svg class="i"><use href="#i-loc"/></svg></button></div>
+      <div class="ctl"><button id="liveBtn" class="lv-btn" aria-pressed="false" aria-label="Следи ме" title="Следи ме"><svg class="i"><use href="#i-nav"/></svg></button><button id="locBtn" aria-label="Мојата локација" title="Мојата локација"><svg class="i"><use href="#i-loc"/></svg></button></div>
       <div id="pinCard" class="card" hidden></div>
     </div>
     <div id="campus" class="pane" hidden>
       <svg id="cmap" viewBox="0 0 930 705" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Мапа на болничкиот кампус">
         <rect x="-3000" y="-3000" width="7000" height="7000" style="fill:var(--ground)"/>
-        <g id="gBase"></g><g id="gWalk"></g><g id="gShadow"></g><g id="gBuild"></g><g id="gRoute"></g><g id="gMark"></g><g id="gLbl"></g><g id="gRep"></g>
+        <g id="gBase"></g><g id="gWalk"></g><g id="gShadow"></g><g id="gBuild"></g><g id="gRoute"></g><g id="gMark"></g><g id="gLbl"></g><g id="gLive"></g>
       </svg>
       <button id="toCountry" class="floatbtn"><svg class="i"><use href="#i-back"/></svg><span data-i18n="allMk">Цела Македонија</span></button>
-      <div class="ctl"><button id="zIn" aria-label="Зумирај">+</button><button id="zOut" aria-label="Одзумирај">−</button><button id="zFit" aria-label="Цел кампус"><svg class="i"><use href="#i-fit"/></svg></button></div>
+      <div class="ctl"><button id="liveBtn2" class="lv-btn" aria-pressed="false" aria-label="Следи ме" title="Следи ме"><svg class="i"><use href="#i-nav"/></svg></button><button id="zIn" aria-label="Зумирај">+</button><button id="zOut" aria-label="Одзумирај">−</button><button id="zFit" aria-label="Цел кампус"><svg class="i"><use href="#i-fit"/></svg></button></div>
       <div id="bCard" class="card" hidden></div>
     </div>
     <div id="inside" class="pane inside" hidden>
@@ -104,6 +111,11 @@
       <div id="floors" class="floors" role="group" aria-label="Катови"></div>
       <div id="planBox" class="plan"></div>
       <div id="inInfo"></div>
+    </div>
+    <div id="liveBar" class="livebar" role="status" hidden>
+      <span class="lv-ind" aria-hidden="true"></span><span data-live="text"></span>
+      <button class="btn sm" data-live="recenter" hidden><svg class="i"><use href="#i-nav"/></svg><span>Центрирај</span></button>
+      <button class="btn sm" data-live="stop" hidden><svg class="i"><use href="#i-stop"/></svg><span>Стоп</span></button>
     </div>
   </section>
 </main>
@@ -149,8 +161,11 @@
 
 
 
-<script src="js/config.js?v=20261212f"></script>
-<script src="js/data.js?v=20261212f"></script>
-<script src="js/app.js?v=20261212f"></script>
+<script src="js/config.js?v=20261212g"></script>
+<script src="js/data.js?v=20261212g"></script>
+<script src="js/i18n-campus.js?v=20261212g"></script>
+<script src="js/live-location.js?v=20261212g"></script>
+<script src="js/live-map.js?v=20261212g"></script>
+<script src="js/app.js?v=20261212g"></script>
 </body>
 </html>

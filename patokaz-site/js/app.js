@@ -47,7 +47,7 @@ const T = {
     today: "денес", tomorrow: "утре", onDay: (d) => `во ${d}`, sClosed: "Затворено",
     days: ["понеделник", "вторник", "среда", "четврток", "петок", "сабота", "недела"], short: ["пон", "вто", "сре", "чет", "пет", "саб", "нед"],
     walkF: (min, m) => `~${min} мин пеш, ${m} м`, roomsSample: "Просториите и шалтерите се примерни. Служат само за да се покаже дали е отворено или зафатено.",
-    fromLbl: "Од каде доаѓате?", fromAuto: "Најблизок влез", toLbl: "Каде одите?", toPh: "Изберете одделение…", startAt: (g) => `Почеток: ${g}`,
+    fromLbl: "Од каде доаѓате?", fromAuto: "Најблизок влез", fromMe: "Мојата локација", toLbl: "Каде одите?", toPh: "Изберете одделение…", startAt: (g) => `Почеток: ${g}`,
     live: "Следи ме", liveOn: (a) => `Ве следам · точност ±${a} м`, liveWait: "Ја барам вашата локација…", liveWeak: (a) => `Слаб GPS сигнал (±${a} м). Чекам подобар…`,
     sideHide: "Скриј го менито", sideShow: "Отвори го менито",
     sat: "Сателитски приказ", satOff: "Обична мапа", satAttr: "Снимка: Esri, Maxar, Earthstar Geographics",
@@ -94,7 +94,7 @@ const T = {
     today: "sot", tomorrow: "nesër", onDay: (d) => `të ${d}`, sClosed: "Mbyllur",
     days: ["hënën", "martën", "mërkurën", "enjten", "premten", "shtunën", "dielën"], short: ["Hën", "Mar", "Mër", "Enj", "Pre", "Sht", "Die"],
     walkF: (min, m) => `~${min} min në këmbë, ${m} m`, roomsSample: "Dhomat dhe sportelet janë shembuj. Shërbejnë vetëm për të treguar nëse është hapur apo e zënë.",
-    fromLbl: "Nga vini?", fromAuto: "Hyrja më e afërt", toLbl: "Ku po shkoni?", toPh: "Zgjidhni repartin…", startAt: (g) => `Fillimi: ${g}`,
+    fromLbl: "Nga vini?", fromAuto: "Hyrja më e afërt", fromMe: "Vendndodhja ime", toLbl: "Ku po shkoni?", toPh: "Zgjidhni repartin…", startAt: (g) => `Fillimi: ${g}`,
     live: "Më ndiq", liveOn: (a) => `Po ju ndjek · saktësia ±${a} m`, liveWait: "Po kërkoj vendndodhjen tuaj…", liveWeak: (a) => `Sinjal i dobët GPS (±${a} m). Pres një më të mirë…`,
     sideHide: "Fshih menynë", sideShow: "Hap menynë",
     sat: "Pamje satelitore", satOff: "Harta e zakonshme", satAttr: "Imazh: Esri, Maxar, Earthstar Geographics",
@@ -141,7 +141,7 @@ const T = {
     today: "today", tomorrow: "tomorrow", onDay: (d) => `on ${d}`, sClosed: "Closed",
     days: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"], short: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     walkF: (min, m) => `~${min} min walk, ${m} m`, roomsSample: "The rooms and counters are samples. They only show whether a place is open or busy.",
-    fromLbl: "Where are you coming from?", fromAuto: "Nearest entrance", toLbl: "Where are you going?", toPh: "Choose a department…", startAt: (g) => `Start: ${g}`,
+    fromLbl: "Where are you coming from?", fromAuto: "Nearest entrance", fromMe: "My location", toLbl: "Where are you going?", toPh: "Choose a department…", startAt: (g) => `Start: ${g}`,
     live: "Follow me", liveOn: (a) => `Following you · accuracy ±${a} m`, liveWait: "Finding your location…", liveWeak: (a) => `Weak GPS signal (±${a} m). Waiting for a better one…`,
     sideHide: "Hide the menu", sideShow: "Open the menu",
     sat: "Satellite view", satOff: "Regular map", satAttr: "Imagery: Esri, Maxar, Earthstar Geographics",
@@ -749,8 +749,9 @@ $("#pinCard").addEventListener("click", (e) => {
   else if (b.dataset.act === "open") { if (S.inst?.model === "campus") { S.country = false; showStage("campus"); } else setTab("inside"); }
   else if (b.dataset.act === "ask") { setTab("home"); $("#msg").focus(); }
 });
-function setMe(lat, lng) {
+function setMe(lat, lng, quiet) {
   S.me = { lat, lng };
+  if (!quiet) meMoved(true);
   if (meMarker) meMarker.setLatLng([lat, lng]);
   else meMarker = L.marker([lat, lng], { icon: L.divIcon({ className: "", html: '<div class="me"></div>', iconSize: [20, 20], iconAnchor: [10, 10] }), title: t().you, zIndexOffset: 1000 }).addTo(map);
   store.set("me", S.me);
@@ -935,7 +936,7 @@ const live = { labels() { liveCtl.labels({ live: t().live, recenter: t().recente
 const inCampus = (q) => q[0] > -150 && q[0] < CW + 150 && q[1] > -150 && q[1] < CH + 150;
 function liveStart() {
   if (!tracker.start()) return;
-  S.live.on = true; S.live.follow = true; S.live.last = null; S.live.outWarned = false;
+  S.live.on = true; S.live.follow = true; S.live.last = null; S.live.outWarned = false; S.live.meDone = false;
   if (meMarker) { meMarker.remove(); meMarker = null; }
   liveCtl.set({ active: true, following: true, text: t().liveWait, warn: false });
 }
@@ -947,7 +948,7 @@ function liveStatus(state, info) {
     const last = S.live.last;
     S.live.on = false; S.live.last = null;
     liveLayer.clear(); $("#gLive").innerHTML = "";
-    if (last) setMe(last.lat, last.lng);
+    if (last) setMe(last.lat, last.lng, true); // по „Стоп“ почетокот не се менува
     liveCtl.set({ active: false, following: true, text: "", warn: false });
   }
 }
@@ -959,6 +960,7 @@ function liveError(code) {
 }
 function liveUpdate(p) {
   S.live.last = p; S.me = { lat: p.lat, lng: p.lng };
+  meMoved(!S.live.meDone); S.live.meDone = true;
   liveLayer.draw(p);
   drawLiveCampus();
   liveCtl.set({ text: t().liveOn(p.acc), warn: false });
@@ -1049,17 +1051,51 @@ function renderRouteBox() {
   box.hidden = !on;
   if (!on) return;
   const L_ = t();
-  $("#fromChips").innerHTML = [["", L_.fromAuto, "loc"], ...START_IDS.map((id) => [id, gateName(id, S.lang, true), id === "GP" ? "car" : "pin"])]
+  $("#fromChips").innerHTML = [...(NODE.ME ? [["ME", L_.fromMe, "nav"]] : []), ["", L_.fromAuto, "loc"], ...START_IDS.map((id) => [id, gateName(id, S.lang, true), id === "GP" ? "car" : "pin"])]
     .map(([id, label, icon]) => `<button type="button" role="radio" aria-checked="${(S.gate || "") === id}" data-gate="${id}" title="${esc(id ? gateName(id, S.lang) : label)}">${ico(icon)}${esc(label)}</button>`).join("");
   const cur = $("#toSel").value;
   $("#toSel").innerHTML = `<option value="">${esc(L_.toPh)}</option>` + BUILDINGS.filter((b) => b.floors.length).sort((a, c) => a.number - c.number).map((b) =>
     `<optgroup label="${b.number}. ${esc(tx(b.short, S.lang))}">${b.floors.flatMap((f) => f.units.map((u, ui) => `<option value="${b.id}|${f.level}|${ui}">${esc(tx(u.name, S.lang))} · ${esc(fl(f.level))}</option>`)).join("")}</optgroup>`).join("");
   $("#toSel").value = cur;
 }
+// ---------- рута од мојата локација ----------
+// Кога локацијата е позната и е во кампусот, „ME“ е почетна точка поврзана со трите најблиски јазли
+// на патеките (само излезни врски, за други рути да не минуваат низ неа).
+let meRouteAt = null, meRouteT = 0;
+function updateMeNode() {
+  const q = S.me && GEO ? GEO(S.me.lat, S.me.lng) : null;
+  if (!q || q[0] < -60 || q[0] > CW + 60 || q[1] < -60 || q[1] > CH + 60) { delete NODE.ME; delete ADJ.ME; return false; }
+  NODE.ME = { id: "ME", p: q, gate: "Мојата локација", me: true };
+  ADJ.ME = Object.keys(ADJ).filter((id) => id !== "ME").map((id) => [id, Math.hypot(NODE[id].p[0] - q[0], NODE[id].p[1] - q[1])]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+  return true;
+}
+function rerouteAll() {
+  if (!S.plan?.croute) return;
+  recroute(S.plan); if (S.planOrig?.plan && S.planOrig.plan !== S.plan) recroute(S.planOrig.plan);
+}
+// switchTo: нова локација (копче, клик на мапата, прв податок при следење) ја прави почетна точка.
+function meMoved(switchTo) {
+  const had = !!NODE.ME, on = updateMeNode();
+  if (!on) { if (S.gate === "ME") { S.gate = null; renderRouteBox(); } else if (had) renderRouteBox(); return; }
+  if (switchTo || (!had && S.live.on)) {
+    const was = S.gate; S.gate = "ME"; meRouteAt = { ...S.me }; meRouteT = Date.now();
+    renderRouteBox(); rerouteAll();
+    if (S.plan?.croute) { renderPlan(); if (S.stage === "campus") drawCampus(); }
+    if (was !== "ME") toast(t().startAt(t().fromMe), 2500);
+    return;
+  }
+  if (!had) renderRouteBox();
+  // додека се движите: рутата се пресметува одново на секои ~15 м (најмногу на 8 с), само на мапата
+  if (S.gate !== "ME" || !S.plan?.croute || !meRouteAt) return;
+  if (haversineKm([meRouteAt.lat, meRouteAt.lng], [S.me.lat, S.me.lng]) * 1000 < 15 || Date.now() - meRouteT < 8000) return;
+  meRouteAt = { ...S.me }; meRouteT = Date.now();
+  rerouteAll();
+  if (S.stage === "campus") drawCampus();
+}
 // Нов почеток: се паметат на уредот, а рутата на екранот се пресметува одново.
 function setGate(id) {
   S.gate = id && NODE[id] ? id : null;
-  store.set("gate", S.gate);
+  store.set("gate", S.gate === "ME" ? null : S.gate); // „мојата локација“ не се памети (застарува)
   renderRouteBox();
   if (S.plan?.croute) {
     if (S.gate) { recroute(S.plan); if (S.planOrig?.plan && S.planOrig.plan !== S.plan) recroute(S.planOrig.plan); }
@@ -1859,7 +1895,7 @@ function applyLang() {
 applyPrefs();
 drawCampusBase();
 S.me = store.get("me", null);
-if (S.me) setMe(S.me.lat, S.me.lng);
+if (S.me) setMe(S.me.lat, S.me.lng, true);
 selectPlace(store.get("place", CFG.defaultPlace || "kc-majka-tereza"), { quiet: true });
 if (AI.on) Object.values(T).forEach((L_) => { L_.hint = L_.hintAi; });
 applyLang();

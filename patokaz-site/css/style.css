@@ -153,6 +153,7 @@ details[open] summary::after{transform:rotate(-135deg);margin-top:4px}
 #cmap .badge.em circle{fill:var(--red)}#cmap .badge.em text{fill:#fff}
 #cmap .lbl{font-weight:600;fill:var(--ink);text-anchor:middle;paint-order:stroke;stroke:var(--bg);stroke-width:3px;stroke-linejoin:round;pointer-events:none}
 #cmap .gate rect{fill:var(--ink)}#cmap .gate text{fill:var(--bg);font-weight:700;dominant-baseline:central}
+#cmap .gate.on rect{fill:var(--red)}#cmap .gate.on text{fill:#fff}
 #cmap .r0{fill:none;stroke:#fff;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-width:10}
 #cmap .r1{fill:none;stroke:var(--red);stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;stroke-width:6}
 #cmap .r2{fill:none;stroke:#fff;stroke-linecap:round;stroke-dasharray:0 14;vector-effect:non-scaling-stroke;stroke-width:3;animation:mv 1.2s linear infinite}
@@ -160,8 +161,6 @@ details[open] summary::after{transform:rotate(-135deg);margin-top:4px}
 #cmap .start{fill:#fff;stroke:var(--red);stroke-width:3;vector-effect:non-scaling-stroke}
 #cmap .stopn circle{fill:var(--red);stroke:#fff;stroke-width:2;vector-effect:non-scaling-stroke}
 #cmap .stopn text{fill:#fff;font-weight:800;text-anchor:middle;dominant-baseline:central}
-#cmap .rep circle{fill:var(--warn);stroke:#fff;stroke-width:1.5;vector-effect:non-scaling-stroke}
-#cmap .rep text{fill:#fff;font-weight:700;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 
 /* inside */
 .inside{overflow-y:auto;background:var(--bg);padding:20px max(16px,2vw) 32px}
@@ -190,7 +189,6 @@ details[open] summary::after{transform:rotate(-135deg);margin-top:4px}
 .ctr .t{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;align-items:start;font-weight:600}
 .ctr small{color:var(--mute);font-size:.9rem}
 .mini{min-height:40px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:.9rem;padding:0 12px;font-weight:600}
-.rform{display:flex;flex-wrap:wrap;gap:6px}
 /* building model svg */
 svg .shell-rect{fill:var(--corr);stroke:var(--wall);stroke-width:4}
 svg .corr{fill:var(--corr)}
@@ -275,3 +273,36 @@ dialog::backdrop{background:rgb(0 0 0/.45)}
 .aibox p{margin:0;font-size:1.15rem;font-weight:600;line-height:1.4}
 .summary.sm{font-size:1rem;font-weight:600;color:var(--mute)}
 .vo.listening .orb{transform:scale(calc(1 + var(--lvl, 0) * .2));transition:transform .08s linear}
+
+/* од каде доаѓате / каде одите */
+.routebox{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:20px;background:var(--panel);display:grid;gap:8px}
+.rb-l{margin:0;font-weight:700;font-size:.95rem}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.chips button{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border-radius:14px;border:1px solid var(--line);background:var(--soft);font-weight:600;font-size:.95rem}
+.chips button svg{width:18px;height:18px;color:var(--mute)}
+.chips button[aria-checked=true]{background:var(--red);border-color:var(--red);color:#fff}
+.chips button[aria-checked=true] svg{color:#fff}
+#toSel{width:100%;min-height:48px;border:1px solid var(--line);border-radius:14px;padding:0 12px;background:var(--soft);font-size:16px}
+
+/* локација во живо */
+.ctl .lv-btn.on{background:#1a73e8;color:#fff}
+.livebar{position:absolute;left:14px;right:76px;top:68px;z-index:1001;max-width:520px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;background:var(--panel);border-radius:16px;padding:8px 8px 8px 14px;box-shadow:var(--shadow);font-weight:600;font-size:.95rem;animation:rise .25s ease}
+.livebar>span:nth-child(2){flex:1 1 160px}
+.livebar.warn{box-shadow:inset 4px 0 0 var(--warn),var(--shadow)}
+.lv-ind{width:12px;height:12px;border-radius:50%;background:#1a73e8;box-shadow:0 0 0 0 rgb(26 115 232/.5);animation:lvp 1.6s ease-out infinite;flex:none}
+.livebar.warn .lv-ind{background:var(--warn);animation:none}
+@keyframes lvp{to{box-shadow:0 0 0 10px rgb(26 115 232/0)}}
+.lv-me{position:relative;width:28px;height:28px}
+.lv-me b{position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:50%;background:#1a73e8;border:3px solid #fff;box-shadow:0 1px 4px rgb(0 0 0/.35)}
+.lv-me::before{content:"";position:absolute;inset:0;border-radius:50%;background:rgb(26 115 232/.35);animation:lvr 2s ease-out infinite}
+@keyframes lvr{from{transform:scale(.5);opacity:1}to{transform:scale(2.2);opacity:0}}
+.lv-me i{display:none;position:absolute;left:50%;top:50%;width:0;height:0;border-left:7px solid transparent;border-right:7px solid transparent;border-bottom:12px solid #1a73e8;transform:translate(-50%,-50%) rotate(var(--h,0deg)) translateY(-17px)}
+.lv-me.dir i{display:block}
+.leaflet-container path.lv-acc{fill:#1a73e8;fill-opacity:.12;stroke:#1a73e8;stroke-opacity:.4}
+.leaflet-container path.lv-trail{fill:none;stroke:#1a73e8;stroke-width:4;stroke-opacity:.55;stroke-linecap:round;stroke-linejoin:round}
+#cmap .lv-acc{fill:#1a73e8;fill-opacity:.14;stroke:#1a73e8;stroke-opacity:.45;stroke-width:1;vector-effect:non-scaling-stroke;animation:lva 2s ease-in-out infinite}
+@keyframes lva{50%{fill-opacity:.24}}
+#cmap .lv-dot{fill:#1a73e8;stroke:#fff;stroke-width:3;vector-effect:non-scaling-stroke}
+#cmap .lv-arrow{fill:#1a73e8}
+#cmap .lv-trail{fill:none;stroke:#1a73e8;stroke-width:4;stroke-opacity:.55;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+@media (max-width:900px){.livebar{top:66px;right:72px}}

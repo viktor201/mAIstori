@@ -1,0 +1,9 @@
+[
+  { "id": "gob-8-septemvri", "type": "hospital", "name": { "mk": "Градска општа болница „8 Септември“", "sq": "Spitali i Përgjithshëm i Qytetit „8 Shtatori“", "en": "City General Hospital \"8 September\"" }, "city": "Скопје", "coords": [41.9985, 21.3925] },
+  { "id": "zd-skopje", "type": "health_center", "name": { "mk": "ЈЗУ Здравствен дом Скопје", "sq": "IPSh Shtëpia e Shëndetit Shkup", "en": "Skopje Health Center" }, "city": "Скопје", "coords": [41.9975, 21.4255] },
+  { "id": "kb-bitola", "type": "hospital", "name": { "mk": "Клиничка болница Битола", "sq": "Spitali Klinik Manastir", "en": "Bitola Clinical Hospital" }, "city": "Битола", "coords": [41.0297, 21.3292] },
+  { "id": "kb-tetovo", "type": "hospital", "name": { "mk": "Клиничка болница Тетово", "sq": "Spitali Klinik Tetovë", "en": "Tetovo Clinical Hospital" }, "city": "Тетово", "coords": [42.0069, 20.9715] },
+  { "id": "ob-ohrid", "type": "hospital", "name": { "mk": "ЈЗУ Општа болница Охрид", "sq": "Spitali i Përgjithshëm Ohër", "en": "Ohrid General Hospital" }, "city": "Охрид", "coords": [41.1172, 20.8016] },
+  { "id": "kb-stip", "type": "hospital", "name": { "mk": "Клиничка болница Штип", "sq": "Spitali Klinik Shtip", "en": "Štip Clinical Hospital" }, "city": "Штип", "coords": [41.7400, 22.1930] },
+  { "id": "mvr-tetovo", "type": "administration", "name": { "mk": "МВР — Шалтер сала Тетово", "sq": "MPB — Salla e sporteleve Tetovë", "en": "Ministry of Interior — Tetovo service hall" }, "city": "Тетово", "coords": [42.0100, 20.9700] }
+]

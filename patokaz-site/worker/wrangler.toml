@@ -1,0 +1,8 @@
+# За објава од терминал (по избор): npx wrangler deploy
+# Клучот се поставува посебно и НЕ се пишува тука: npx wrangler secret put LITELLM_KEY
+name = "patokaz-ai"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_ORIGINS = "https://viktor201.github.io,http://localhost:8000,http://localhost:8765"

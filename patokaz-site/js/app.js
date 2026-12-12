@@ -30,6 +30,8 @@ const T = {
     micDenied: "Микрофонот е блокиран. Дозволете го во прелистувачот, или напишете го прашањето.",
     micNone: "Гласовниот внес не работи на овој уред. Напишете го прашањето.",
     micNothing: "Не ве слушнав. Допрете го микрофонот и зборувајте поблиску.",
+    speakNow: "Зборувајте. Ќе застанам кога ќе замолкнете.", recognizing: "Препознавам…", aiSttFail: "Не успеав да го препознаам говорот. Обидете се повторно или напишете.", assistant: "Асистент", vAi: "Се користи AI глас (OmniVoice).", aiVoice: "AI глас (OmniVoice)",
+    hintAi: "Кажете или напишете што ви треба, или прашајте нешто. Асистентот ќе ве разбере.",
     setTitle: "Поставки", lang: "Јазик", vOut: "Читај ги насоките на глас", vRate: "Брзина на читање", vSel: "Глас", autoV: "Автоматски",
     hands: "Рака-слободно: изврши веднаш по говорот", large: "Поголем текст", stepFree: "Без скали (лифт и рампи)",
     test: "Пробај го гласот", testText: "Здраво! Јас сум Патоказ. Ќе ве водам до вистинскиот шалтер.",
@@ -62,6 +64,8 @@ const T = {
     micDenied: "Mikrofoni është i bllokuar. Lejojeni në shfletues ose shkruani pyetjen.",
     micNone: "Futja me zë nuk punon në këtë pajisje. Shkruani pyetjen.",
     micNothing: "Nuk ju dëgjova. Prekni mikrofonin dhe flisni më afër.",
+    speakNow: "Flisni. Do të ndalem kur të heshtni.", recognizing: "Po e njoh…", aiSttFail: "Nuk arrita ta njoh të folurën. Provoni përsëri ose shkruani.", assistant: "Asistenti", vAi: "Përdoret zë AI (OmniVoice).", aiVoice: "Zë AI (OmniVoice)",
+    hintAi: "Thoni ose shkruani çfarë ju duhet, ose bëni një pyetje. Asistenti do t'ju kuptojë.",
     setTitle: "Cilësimet", lang: "Gjuha", vOut: "Lexo udhëzimet me zë", vRate: "Shpejtësia e leximit", vSel: "Zëri", autoV: "Automatik",
     hands: "Pa duar: vazhdo menjëherë pas të folurit", large: "Tekst më i madh", stepFree: "Pa shkallë (ashensor dhe rampa)",
     test: "Provo zërin", testText: "Përshëndetje! Unë jam Patokaz. Do t'ju çoj te sporteli i duhur.",
@@ -94,6 +98,8 @@ const T = {
     micDenied: "The microphone is blocked. Allow it in your browser, or type your question.",
     micNone: "Voice input doesn't work on this device. Please type your question.",
     micNothing: "I didn't hear you. Tap the microphone and speak closer.",
+    speakNow: "Speak now. I'll stop when you go quiet.", recognizing: "Recognizing…", aiSttFail: "I couldn't recognize the speech. Try again or type.", assistant: "Assistant", vAi: "An AI voice (OmniVoice) is used.", aiVoice: "AI voice (OmniVoice)",
+    hintAi: "Say or type what you need, or ask a question. The assistant will understand.",
     setTitle: "Settings", lang: "Language", vOut: "Read directions aloud", vRate: "Reading speed", vSel: "Voice", autoV: "Automatic",
     hands: "Hands-free: go right after speaking", large: "Larger text", stepFree: "Step-free (lifts and ramps)",
     test: "Test the voice", testText: "Hello! I am Patokaz. I will guide you to the right counter.",
@@ -798,17 +804,28 @@ function renderQuick() {
   const type = S.place?.type === "administration" ? "administration" : "hospital";
   $("#quick").innerHTML = t().tiles[type].map(([label, icon, q]) => `<button type="button" data-q="${esc(q)}">${ico(icon)}${esc(label)}</button>`).join("");
 }
-$("#quick").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (b) { $("#msg").value = b.dataset.q; runPlan(b.dataset.q); } });
+$("#quick").addEventListener("click", (e) => { const b = e.target.closest("[data-q]"); if (b) { $("#msg").value = b.dataset.q; runPlan(b.dataset.q, { local: true }); } });
 $("#msg").value = store.get("draft", "");
 $("#msg").addEventListener("input", () => store.set("draft", $("#msg").value));
 $("#msg").addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); $("#ask").requestSubmit(); } });
 $("#ask").addEventListener("submit", (e) => { e.preventDefault(); const m = $("#msg").value.trim(); if (m) runPlan(m); else $("#msg").focus(); });
 
-function runPlan(message, { voice = false } = {}) {
+function runPlan(message, { voice = false, local = false } = {}) {
   if (!S.inst) { renderSoon(); return; }
   stopReading();
   $("#result").innerHTML = `<div class="spin"><i></i>${esc(t().thinking)}</div>`;
   $("#go").disabled = true;
+  if (AI.on && !local && !isEmergency(message)) {
+    aiPlan(message, voice).then((data) => {
+      if (data.plan.institution_id && data.plan.institution_id !== S.inst.id) { selectPlace(data.plan.institution_id, { quiet: true }); }
+      applyPlan(data, { voice, show: !data.keep });
+      store.set("draft", "");
+    }).catch((err) => {
+      console.error(err);
+      $("#result").innerHTML = `<p class="sosbox" style="background:var(--warnsoft);color:var(--ink)">${esc(t().err)}</p>`;
+    }).finally(() => { $("#go").disabled = false; });
+    return;
+  }
   setTimeout(() => {
     try {
       const data = planOffline(message, S.inst, S.me, S.prefs);
@@ -855,6 +872,7 @@ function renderPlan() {
   const gm = destCoords && `https://www.google.com/maps/dir/?api=1${S.me ? `&origin=${S.me.lat},${S.me.lng}` : ""}&destination=${destCoords[0]},${destCoords[1]}&travelmode=${{ walk: "walking", bus: "transit", car: "driving" }[r?.mode] || "transit"}`;
   let h = `<div class="res">`;
   if (p.emergency) h += `<div class="sosbox"><p><b>${esc(L_.emergency)}.</b> ${esc(p.summary)}</p><p><a href="tel:194">194</a><a href="tel:112">112</a></p></div>`;
+  else if (p.ai) h += `<div class="aibox"><span>${esc(L_.assistant)}</span><p>${esc(p.ai)}</p></div><p class="summary sm">${esc(p.summary)}</p>`;
   else h += `<p class="summary">${esc(p.summary)}</p>`;
   if (p.clarifying_questions.length) h += `<div class="qs">${p.clarifying_questions.map((q) => `<button type="button" data-q="${esc(q)}">${esc(q)}</button>`).join("")}</div>`;
   if (p.steps.length) {
@@ -1025,6 +1043,164 @@ $("#brand").addEventListener("click", (e) => { e.preventDefault(); S.plan = null
 const LANGTAG = { mk: "mk-MK", sq: "sq-AL", en: "en-US" };
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition || null;
 const SY = "speechSynthesis" in window ? window.speechSynthesis : null;
+// =====================================================================
+// AI: Whisper (говор во текст), OmniVoice (текст во говор), Qwen (асистент)
+// Сите повици одат преку посредниот сервер (js/config.js → aiProxy), кој го чува клучот.
+// =====================================================================
+const AI = { base: String(CFG.aiProxy || "").replace(/\/+$/, ""), hist: [], ttsOk: null, sttFails: 0, sttOff: false, audio: new Map(), facts: {} };
+AI.on = !!AI.base;
+async function aiPost(path, body, { timeout = 20000, raw = false } = {}) {
+  const ctl = new AbortController(), tm = setTimeout(() => ctl.abort(), timeout);
+  try {
+    const form = body instanceof FormData;
+    const res = await fetch(AI.base + path, { method: "POST", body: form ? body : JSON.stringify(body), headers: form ? {} : { "Content-Type": "application/json" }, signal: ctl.signal });
+    if (!res.ok) { let m = `HTTP ${res.status}`; try { m = (await res.json()).error?.message || m; } catch {} throw new Error(m); }
+    return raw ? res : res.json();
+  } finally { clearTimeout(tm); }
+}
+const LANGNAME = { mk: "македонски", sq: "албански (shqip)", en: "англиски (English)" };
+const aiServices = (inst) => (inst.model === "campus" ? KC_SERVICES : inst.services);
+// Податоците за местото во краток текст, за асистентот да одговара само од нив.
+function aiFacts(inst) {
+  if (AI.facts[inst.id]) return AI.facts[inst.id];
+  let out;
+  if (inst.model === "campus") {
+    const cost = (st) => (st.cost ? `, цена ${st.cost}` : ", цена: нема податок");
+    out = KC_SERVICES.map((s, i) => `s${i}: ${s.name}\n` + s.steps.map((st) => {
+      if (st.outside) return `  - ${st.task}: надвор од болницата (${st.outside})`;
+      if (st.ctr === "@prev") return `  - ${st.task}: на истото место${cost(st)}`;
+      const x = CTR[st.ctr];
+      if (st.by) return `  - ${st.task}: шалтерот зависи од специјалистот или одделот (апликацијата го покажува во чекорите)${cost(st)}${st.docs?.length ? `, носете: ${st.docs.join(", ")}` : ""}`;
+      return `  - ${st.task}${x ? `: ${x.c.name}, зграда ${x.b.number} (${x.b.short}), ${flMk(x.f.level)}, соба ${x.u.room}, ${describeHours(x.c.hours)}` : ""}${cost(st)}${st.docs?.length ? `, носете: ${st.docs.join(", ")}` : ""}`;
+    }).join("\n")).join("\n");
+  } else {
+    const idx = roomIndex(inst);
+    out = inst.services.map((s, i) => `s${i}: ${s.name}\n` + s.steps.map((st) => {
+      const r = idx[st.rooms[0]];
+      return `  - ${st.task}${r ? `: ${r[0].name}, ${flMk(r[1])}, ${describeHours(r[0].hours)}` : ""}${st.cost ? `, цена ${st.cost}` : ", цена: нема податок"}${st.documents?.length ? `, носете: ${st.documents.join(", ")}` : ""}`;
+    }).join("\n")).join("\n");
+  }
+  return (AI.facts[inst.id] = out);
+}
+async function aiRoute(message, lang) {
+  const inst = S.inst, p = S.plan && !S.plan.emergency && S.plan.institution_id === inst.id ? S.plan : null;
+  const sys = `Ти си Патоказ, љубезен асистент што им помага на луѓето да се снајдат во: ${inst.name.mk}, ${inst.city}.
+Податоци за услугите (демо). За секоја услуга: id и име, па чекорите со шалтер, место, работно време, цена и документи:
+${aiFacts(inst)}
+${p ? `Насоки што корисникот ги гледа сега: ${p.summary} Чекори: ${p.steps.map((s) => `${s.order}. ${s.task} (${s.counter ? s.counter + ", " : ""}${s.roomMk || s.room})`).join("; ")}` : ""}
+Одговори САМО со JSON, без друг текст: {"services":[],"query_mk":"","place":null,"emergency":false,"reply":""}
+- services: id на услугите што корисникот сака да ги заврши сега (на пр. ["s1"]). Празно [] ако само прашува нешто или прашува за насоките што ги гледа.
+- query_mk: клучни зборови на македонски (на пр. кој специјалист: кардиолог, ортопед, невролог).
+- place: име на одделение или шалтер ако бара место што не е услуга од списокот, инаку null.
+- emergency: true само ако опишува итна здравствена состојба.
+- reply: на ${LANGNAME[lang] || LANGNAME.mk}. Ако избираш услуги, една кратка реченица за тоа што ќе заврши, без број на чекори, бидејќи деталите се прикажуваат во чекорите. Ако одговараш на прашање, најмногу 2 кратки реченици. Користи само податоците погоре; „нема податок“ значи дека не знаеш, па кажи да се провери на шалтерот. Не давај медицински совети.`;
+  const d = await aiPost("/chat", { messages: [{ role: "system", content: sys }, ...AI.hist.slice(-6), { role: "user", content: message }], json: true, max_tokens: 350, temperature: 0.2 }, { timeout: 15000 });
+  const txt = d.choices?.[0]?.message?.content || "";
+  const j = JSON.parse(txt.slice(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
+  AI.hist.push({ role: "user", content: message }, { role: "assistant", content: String(j.reply || "") });
+  return j;
+}
+// Барање преку асистентот; ако нешто не успее, се користи локалниот планер.
+async function aiPlan(message, voice) {
+  const lang = guessLanguage(message, S.lang), inst = S.inst;
+  let data = null;
+  try {
+    const r = await aiRoute(message, lang);
+    const reply = String(r.reply || "").trim().slice(0, 500);
+    const list = aiServices(inst);
+    const svcs = (Array.isArray(r.services) ? r.services : []).map((id) => list[Number(String(id).replace(/\D/g, ""))]).filter(Boolean);
+    if (r.emergency === true) {
+      const er = inst.emergency ? inst : nearestEmergency(S.me);
+      data = { plan: emergencyCampus(er, lang, S.me, message), source: "safety" };
+    } else if (svcs.length) {
+      data = planOffline([message, r.query_mk || "", ...svcs.map((s) => (s.kw || s.keywords || [])[0] || "")].join(" "), inst, S.me, S.prefs);
+    } else if (r.place && inst.model === "campus" && searchCampus(String(r.place))) {
+      const hit = searchCampus(String(r.place));
+      data = { plan: planToCampus(inst, { b: hit.b, level: hit.level, ui: hit.ui, ctr: hit.ctr }, S.me, `Оди до: ${hit.label}`), source: "local" };
+    } else if (S.plan && !S.plan.emergency && S.plan.institution_id === inst.id) {
+      data = { plan: { ...S.plan }, source: S.source, keep: true };
+    } else {
+      data = planOffline(message, inst, S.me, S.prefs);
+      if (reply) data.plan.clarifying_questions = [];
+    }
+    if (reply) { data.plan.ai = reply; data.plan.aiLang = lang; }
+  } catch (err) {
+    console.warn("AI:", err);
+    data = planOffline(message, inst, S.me, S.prefs);
+  }
+  return data;
+}
+// OmniVoice: звук за еден текст (со кеш, за следниот чекор да е спремен)
+function aiAudio(text) {
+  if (!AI.audio.has(text)) {
+    const pr = aiPost("/tts", { input: text }, { timeout: 25000, raw: true }).then((r) => r.blob()).then((b) => { if (!b.size) throw new Error("empty"); return URL.createObjectURL(b); });
+    pr.catch(() => AI.audio.delete(text));
+    AI.audio.set(text, pr);
+  }
+  return AI.audio.get(text);
+}
+// Whisper: снимање со MediaRecorder; застанува сам по 1,5 с тишина.
+async function listenAI() {
+  V.engine = "ai";
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }); }
+  catch (e) {
+    if (V.mode !== "listening") return;
+    if (e?.name === "NotAllowedError" || e?.name === "SecurityError") { V.denied = true; voError(t().micDenied); } else voError(t().micNone);
+    return;
+  }
+  if (V.mode !== "listening") { stream.getTracks().forEach((x) => x.stop()); return; }
+  const mime = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((m) => window.MediaRecorder.isTypeSupported?.(m)) || "";
+  let rec;
+  try { rec = new MediaRecorder(stream, mime ? { mimeType: mime } : {}); } catch { stream.getTracks().forEach((x) => x.stop()); AI.sttOff = true; listen(); return; }
+  const chunks = [];
+  let heard = false, ac = null, an = null;
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); an = ac.createAnalyser(); an.fftSize = 1024; ac.createMediaStreamSource(stream).connect(an); } catch { ac = null; }
+  const buf = an ? new Uint8Array(an.fftSize) : null, t0 = performance.now();
+  let quiet = t0;
+  const loop = () => {
+    if (rec.state !== "recording") return;
+    const now = performance.now();
+    if (an) {
+      an.getByteTimeDomainData(buf);
+      let sum = 0; for (const v of buf) { const x = (v - 128) / 128; sum += x * x; }
+      const rms = Math.sqrt(sum / buf.length);
+      vo.style.setProperty("--lvl", Math.min(1, rms * 10).toFixed(2));
+      if (rms > 0.035) { heard = true; quiet = now; }
+      if ((heard && now - quiet > 1500) || (!heard && now - t0 > 8000)) { stopListening(); return; }
+    } else heard = true;
+    if (now - t0 > 20000) { stopListening(); return; }
+    V.raf = requestAnimationFrame(loop);
+  };
+  rec.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  rec.onstop = async () => {
+    cancelAnimationFrame(V.raf); vo.style.removeProperty("--lvl");
+    stream.getTracks().forEach((x) => x.stop()); ac?.close().catch(() => {});
+    if (V.mode !== "listening") return;
+    if (!heard || !chunks.length) { voError(t().micNothing); return; }
+    voSet("listening", t().recognizing, [["cancel", t().cancel]]);
+    $("#voText").textContent = "";
+    const blob = new Blob(chunks, { type: rec.mimeType || mime || "audio/webm" });
+    const ext = blob.type.includes("mp4") ? "mp4" : blob.type.includes("ogg") ? "ogg" : "webm";
+    const fd = new FormData(); fd.append("file", blob, `speech.${ext}`); fd.append("language", S.lang);
+    try {
+      const d = await aiPost("/stt", fd, { timeout: 30000 });
+      if (V.mode !== "listening") return;
+      AI.sttFails = 0; V.text = String(d.text || "").trim(); V.partial = "";
+      finishListening();
+    } catch (err) {
+      console.warn("STT:", err);
+      if (V.mode !== "listening") return;
+      if (++AI.sttFails >= 2) AI.sttOff = true;
+      voError(t().aiSttFail);
+    }
+  };
+  V.rec = rec;
+  rec.start(250);
+  $("#voText").textContent = t().speakNow;
+  V.raf = requestAnimationFrame(loop);
+}
+
 let DICT = null, TTSC = null;
 const V = { mode: "idle", text: "", partial: "", rec: null, err: null, denied: false, bound: false, timer: null, silence: null };
 
@@ -1062,6 +1238,7 @@ function listen() {
     });
     return;
   }
+  if (AI.on && !AI.sttOff && navigator.mediaDevices?.getUserMedia && window.MediaRecorder) { listenAI(); return; }
   if (SR) {
     V.engine = "sr";
     const r = new SR();
@@ -1083,6 +1260,7 @@ function listen() {
 function stopListening() {
   if (V.mode !== "listening") return;
   if (V.engine === "dict" && DICT) DICT.stop().then(() => { if (V.mode === "listening") finishListening(); }).catch(() => finishListening());
+  else if (V.engine === "ai") { if (V.rec?.state === "recording") V.rec.stop(); }
   else if (V.rec) { try { V.rec.stop(); } catch { finishListening(); } }
   else finishListening();
 }
@@ -1103,7 +1281,7 @@ $("#voActs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-v]"); if (!b) return;
   const v = b.dataset.v;
   if (v === "stop") stopListening();
-  else if (v === "cancel") { if (V.mode === "listening") { V.mode = "cancel"; if (V.engine === "dict") DICT?.stop().catch(() => {}); else try { V.rec?.abort(); } catch {} } closeVo(); }
+  else if (v === "cancel") { if (V.mode === "listening") { V.mode = "cancel"; if (V.engine === "dict") DICT?.stop().catch(() => {}); else if (V.engine === "ai") { try { if (V.rec?.state === "recording") V.rec.stop(); } catch {} } else try { V.rec?.abort(); } catch {} } closeVo(); }
   else if (v === "do") execVoice(V.final);
   else if (v === "again") { clearTimeout(V.timer); listen(); }
   else closeVo();
@@ -1148,6 +1326,7 @@ const browserVoices = () => (SY ? SY.getVoices() : []);
 // Избор на глас за даден јазик: { kind: browser|claude, voice|name, note }
 function pickVoice(lang) {
   const L_ = T[S.lang], pref = S.prefs.voice, list = browserVoices();
+  if (AI.on && AI.ttsOk && (pref === "auto" || pref === "ai")) return { kind: "ai", note: L_.vAi };
   if (pref.startsWith("c:") && TTSC) return { kind: "claude", name: pref.slice(2), note: L_.vClaude };
   if (pref.startsWith("b:")) { const v = list.find((x) => x.voiceURI === pref.slice(2)); if (v) return { kind: "browser", voice: v, note: v.lang.toLowerCase().startsWith(lang) ? L_.vMk : L_.vFb(`${v.name} (${v.lang})`) }; }
   const exact = list.find((v) => v.lang.toLowerCase().startsWith(lang));
@@ -1161,6 +1340,17 @@ const R = { lines: [], i: -1, playing: false, tok: 0 };
 function speakOne(text, lang, done) {
   const v = pickVoice(lang), tok = R.tok;
   if (!v) { toast(t().vNone); stopReading(); return; }
+  if (v.kind === "ai") {
+    aiAudio(text).then((url) => {
+      if (tok !== R.tok) return;
+      const a = R.el || (R.el = new Audio());
+      a.src = url; a.playbackRate = S.prefs.rate;
+      a.onended = () => { if (tok === R.tok) done(); };
+      a.onerror = () => { if (tok === R.tok) { AI.ttsOk = false; speakOne(text, lang, done); } };
+      a.play().catch(() => { if (tok === R.tok) { AI.ttsOk = false; speakOne(text, lang, done); } });
+    }).catch(() => { AI.ttsOk = false; if (tok === R.tok) speakOne(text, lang, done); });
+    return;
+  }
   if (v.kind === "claude") {
     TTSC.speak(text, { ...(v.name ? { voice: v.name } : {}), rate: S.prefs.rate, language: lang }).then(() => { if (tok === R.tok) done(); }).catch((e) => { if (tok !== R.tok) return; if (e?.code === "not_granted") { TTSC = null; } stopReading(); });
   } else {
@@ -1174,7 +1364,7 @@ function speakOne(text, lang, done) {
 }
 function planLines() {
   const p = S.plan; if (!p) return [];
-  const lines = [{ text: p.summary, step: -1 }];
+  const lines = p.ai && !p.emergency ? [{ text: p.ai, step: -1, lang: p.aiLang || "mk" }] : [{ text: p.summary, step: -1 }];
   p.steps.forEach((s, i) => {
     let tx = `Чекор ${s.order}. ${s.task}. ${s.counter ? s.counter + ", " : ""}${s.roomMk || s.room}.`;
     if (s.status) tx += ` ${s.status}.`;
@@ -1195,7 +1385,9 @@ function readLine(i) {
   const ln = R.lines[i];
   $$(".step").forEach((el) => el.classList.toggle("now", Number(el.dataset.i) === ln.step));
   if (ln.step >= 0) document.querySelector(`.step[data-i="${ln.step}"]`)?.scrollIntoView({ block: "nearest", behavior: "smooth" });
-  speakOne(ln.text, "mk", () => { if (R.playing) readLine(i + 1); });
+  speakOne(ln.text, ln.lang || "mk", () => { if (R.playing) readLine(i + 1); });
+  const nx = R.lines[i + 1];
+  if (nx && pickVoice(nx.lang || "mk")?.kind === "ai") aiAudio(nx.text).catch(() => {});
 }
 function stepRead(d) {
   if (!S.plan) return;
@@ -1206,13 +1398,14 @@ function stepRead(d) {
 function stopReading() {
   R.playing = false; R.tok++;
   try { SY?.cancel(); } catch {}
+  try { R.el?.pause(); } catch {}
   try { TTSC?.stop()?.catch?.(() => {}); } catch {}
   $$(".step.now").forEach((el) => el.classList.remove("now"));
   syncReadbar();
 }
 function syncReadbar() {
   const bar = $("#readbar"); if (!bar) return;
-  const avail = !!(TTSC || (SY && browserVoices().length));
+  const avail = !!(TTSC || AI.ttsOk || (SY && browserVoices().length));
   bar.hidden = !avail;
   const b = $("#rPlay");
   if (b) { b.classList.toggle("on", R.playing); b.innerHTML = R.playing ? `${ico("stop")}<span>${esc(t().stop)}</span>` : `${ico("play")}<span>${esc(t().listen)}</span>`; }
@@ -1222,6 +1415,7 @@ function syncReadbar() {
 function fillVoices() {
   const L_ = t(), list = browserVoices(), rel = ["mk", "sr", "bg", "hr", "bs", "sl", "ru", "sq", "en"];
   const opts = [`<option value="auto">${esc(L_.autoV)}</option>`];
+  if (AI.on && AI.ttsOk) opts.push(`<option value="ai">${esc(L_.aiVoice)}</option>`);
   if (TTSC) opts.push(...CLAUDE_VOICES.map((v) => `<option value="c:${v}">Claude · ${v}</option>`));
   list.filter((v) => rel.some((r) => v.lang.toLowerCase().startsWith(r))).sort((a, b) => rel.findIndex((r) => a.lang.toLowerCase().startsWith(r)) - rel.findIndex((r) => b.lang.toLowerCase().startsWith(r))).forEach((v) => opts.push(`<option value="b:${esc(v.voiceURI)}">${esc(v.name)} (${esc(v.lang)})</option>`));
   $("#vSel").innerHTML = opts.join("");
@@ -1264,6 +1458,7 @@ drawCampusBase();
 S.me = store.get("me", null);
 if (S.me) setMe(S.me.lat, S.me.lng);
 selectPlace(store.get("place", CFG.defaultPlace || "kc-majka-tereza"), { quiet: true });
+if (AI.on) Object.values(T).forEach((L_) => { L_.hint = L_.hintAi; });
 applyLang();
 setTab("home");
 showStage(S.inst?.model === "campus" ? "campus" : "country");
@@ -1272,5 +1467,9 @@ if (SY) { SY.onvoiceschanged = () => { if ($("#setDlg").open) fillVoices(); else
   try { DICT = (await window.claude?.use?.("dictation")) || null; } catch { DICT = null; }
   try { TTSC = (await window.claude?.use?.("tts")) || null; } catch { TTSC = null; }
   syncReadbar();
+  if (AI.on) {
+    try { await aiAudio("Здраво."); AI.ttsOk = true; } catch (e) { AI.ttsOk = false; console.info("AI глас (OmniVoice) не е достапен, се користи гласот на уредот.", e?.message || e); }
+    syncReadbar(); if ($("#setDlg").open) fillVoices();
+  }
 })();
 }
